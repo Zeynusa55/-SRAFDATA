@@ -1,172 +1,348 @@
-"""Gıda İsrafı Radarı: Streamlit arayüzü ve dinamik Gemini tarifleri."""
-import streamlit as st
-from engine import analyze, model_recipe, calculate_cost
+"""İsraf Radarı · mor radar tasarımı + güvenli tarih değerlendirmesi + Gemini tarifleri.
+
+Mevcut engine.py ve gemini_tarif.py ile birlikte çalışır.
+Kurulum: streamlit run app.py
+"""
+
+import hashlib
+import html
+import math
+import os
 from datetime import date, timedelta
 
-st.set_page_config(
-    page_title="Gıda İsrafı Radarı",
-    page_icon="🥬"
-)
+import streamlit as st
 
-st.title("🥬 Gıda İsrafı Radarı")
+from engine import analyze, calculate_cost
+from gemini_tarif import yeni_tarif_uret
 
-st.write(
-    "Alışveriş listeni analiz et, öncelikli ürünleri gör "
-    "ve tarif önerisi al."
-)
 
-st.warning(
-    "Bu sistem gerçek bozulmayı veya gıda güvenliğini "
-    "kesin olarak belirlemez. Tarih ve saklama koşullarını "
-    "kontrol edin."
-)
+# Anahtarlar yalnızca sunucu tarafında okunur. GitHub'a eklemeyin.
+try:
+    for _key in ("GEMINI_API_KEY", "GEMINI_MODEL"):
+        if _key in st.secrets:
+            os.environ[_key] = str(st.secrets[_key])
+except (FileNotFoundError, RuntimeError):
+    pass
 
-st.caption(
-    "Örnek biçim: ürün | YYYY-AA-GG | adet | STT/TETT"
-)
+st.set_page_config(page_title="İsraf Radarı", page_icon="🥬", layout="centered")
 
-near = (date.today() + timedelta(days=2)).isoformat()
-later = (date.today() + timedelta(days=6)).isoformat()
+THEME = """
+<style>
+:root { color-scheme: dark; }
+html, body, [data-testid="stAppViewContainer"], [data-testid="stHeader"] {
+  background: #100920 !important;
+}
+[data-testid="stHeader"] { background: transparent !important; }
+[data-testid="stAppViewContainer"] > .main { background: #100920; }
+[data-testid="stMainBlockContainer"], .block-container {
+  max-width: 610px !important;
+  padding: 28px 23px 70px !important;
+  background: #1a1035 !important;
+  border: 5px solid #4c348d;
+  border-radius: 32px;
+  margin-top: 20px;
+  margin-bottom: 20px;
+}
+@media (max-width: 640px) {
+  [data-testid="stMainBlockContainer"], .block-container {
+    padding: 16px 13px 40px !important;
+    border: 3px solid #4c348d;
+    border-radius: 22px;
+    margin-top: 8px;
+  }
+}
+h1, h2, h3, p, label, small, span { color: #f8f2ff; }
+.hero-title {
+  font-family: 'Arial Black', 'Trebuchet MS', sans-serif;
+  color: #fff7ff; font-size: clamp(2rem, 7.5vw, 3.2rem);
+  font-weight: 900; line-height: 1.05; letter-spacing: -.08rem;
+  margin: 0 0 5px; text-shadow: 2px 2px #6e4fa6;
+}
+.hero-sub { color: #bfb0de; font-size: .95rem; line-height: 1.5; margin: 0 0 15px; }
+.section-title { font-size: 1.65rem; color: #fff7ff; font-weight: 900; margin-top: 12px; }
+.orange { color: #ff8324; font-weight: 900; font-size: 1.1rem; }
+[data-testid="stRadio"] [role="radiogroup"] { display: flex; gap: 6px; width: 100%; }
+[data-testid="stRadio"] [role="radiogroup"] label {
+  background: #1b1038; border: 2px solid #4b3384; padding: 9px 12px;
+  border-radius: 13px; justify-content: center; flex: 1; min-width: 0;
+}
+[data-testid="stRadio"] [role="radiogroup"] label:has(input:checked) {
+  background: #ff811d !important; border-color: #ff811d !important;
+}
+[data-testid="stRadio"] [role="radiogroup"] label p { font-weight: 700; }
+[data-testid="stRadio"] [role="radiogroup"] label:has(input:checked) p { color: #200c2d !important; }
+[data-testid="stRadio"] [role="radiogroup"] label > div:first-child { display: none; }
+[data-testid="stSlider"] [data-baseweb="slider"] { padding: 10px 0; }
+[data-testid="stSlider"] [role="slider"] { background-color: #ff811d !important; }
+[data-testid="stVerticalBlockBorderWrapper"]:has(.product-mini) {
+  border-color: #37215f !important; background: #291747;
+  border-radius: 15px;
+}
+.stButton > button { border-radius: 16px !important; font-weight: 750; }
+.stButton > button[kind="primary"] { background: #ff811d !important; color: #1b0d25 !important; border: 0 !important; }
+.stButton > button[kind="secondary"] { border-color: #6f559d !important; }
+[data-testid="stTextArea"] textarea, [data-testid="stSelectbox"] > div > div {
+  background: #23163f !important; color: #fff5ff !important;
+  border-radius: 12px !important;
+}
+.radar-space { display: flex; justify-content: center; margin: 9px auto 13px; }
+.radar-dial {
+  width: min(100%, 450px); aspect-ratio: 1 / 1;
+  position: relative; border-radius: 50%; overflow: hidden;
+  background:
+     radial-gradient(circle at 50% 50%, rgba(255,85,102,.22) 0%, transparent 28%),
+     radial-gradient(circle at 48% 47%, #322055 0%, #281847 72%, #22153f 100%);
+}
+.radar-dial:before, .radar-dial:after {
+  content: ''; position: absolute; border: 1px dashed rgba(208,190,242,.2);
+  border-radius: 50%; top: 50%; left: 50%; transform: translate(-50%, -50%); pointer-events: none;
+}
+.radar-dial:before { width: 66%; height: 66%; }
+.radar-dial:after { width: 34%; height: 34%; }
+.radar-sweep {
+  position:absolute; inset:0; border-radius:50%;
+  background: conic-gradient(from 192deg, transparent 0deg, rgba(75,252,207,.19) 37deg, transparent 75deg, transparent 360deg);
+  animation: sweep 15s linear infinite; pointer-events:none;
+}
+@keyframes sweep {to { transform: rotate(360deg); }}
+.radar-center { position:absolute; left:50%; top:50%; transform:translate(-50%,-50%); width:7px; height:7px; background:#ff8121; border-radius:50%; }
+.radar-circle-label {position:absolute; font-size:.73rem; color:#b7a1d4; font-weight:700;}
+.radar-dot {
+  position: absolute; transform:translate(-50%,-50%); width:41px; height:41px;
+  border-radius: 50%; display:flex; align-items:center; justify-content:center;
+  background:#23113b; border:3px solid var(--ring); font-size:1.35rem;
+  box-shadow:0 3px 0 #110923, 0 0 11px rgba(0,0,0,.12);
+}
+.radar-dot[title] {cursor:help;}
+.mini-meta { color:#bca9df; font-size:.83rem; }
+.product-mini { color:#fff3ff; font-weight:800; }
+.info-panel { padding: 11px 14px; background:#2a194a; border-radius:14px; color:#cdbde5; font-size:.9rem; }
+hr {border-color:#4a3470 !important;}
+</style>
+"""
+st.markdown(THEME, unsafe_allow_html=True)
 
-example = (
-    f"muz | {near} | 2 | TETT\n"
-    f"yoğurt | {near} | 1 | STT\n"
-    f"domates | {later} | 3 | TETT\n"
-    f"yumurta | {later} | 6 | STT"
-)
+ICONS = {
+    "tavuk": "🍗", "çilek": "🍓", "süt": "🥛", "yoğurt": "🥣",
+    "muz": "🍌", "kaymak": "🥛", "domates": "🍅", "yumurta": "🥚",
+    "brokoli": "🥦", "ekmek": "🍞", "elma": "🍎", "havuç": "🥕",
+    "peynir": "🧀", "patates": "🥔", "mantar": "🍄", "ıspanak": "🥬",
+    "salatalık": "🥒", "kıyma": "🥩", "portakal": "🍊", "limon": "🍋",
+}
 
-text = st.text_area(
-    "Alışveriş listen",
-    value=example,
-    height=175
-)
 
-provider = st.selectbox(
-    "Tarif seçici",
-    ["Çevrimdışı", "Gemini", "OpenRouter"]
-)
+def icon_of(name):
+    return ICONS.get(name.casefold(), "🥗")
 
-if st.button("🔍 Analiz et", type="primary"):
 
+def sample_list():
+    d = date.today()
+    return "\n".join([
+        f"tavuk | {(d + timedelta(days=1)).isoformat()} | 1 | STT",
+        f"çilek | {(d + timedelta(days=1)).isoformat()} | 2 | TETT",
+        f"süt | {(d + timedelta(days=2)).isoformat()} | 1 | STT",
+        f"brokoli | {(d + timedelta(days=3)).isoformat()} | 1 | TETT",
+        f"muz | {(d + timedelta(days=4)).isoformat()} | 2 | TETT",
+        f"yoğurt | {(d + timedelta(days=5)).isoformat()} | 1 | STT",
+    ])
+
+
+if "grocery_text" not in st.session_state:
+    st.session_state.grocery_text = sample_list()
+
+
+def get_data(on_date):
     try:
-        data = analyze(text)
+        return analyze(st.session_state.grocery_text, today=on_date)
+    except (ValueError, TypeError) as exc:
+        st.error(f"Liste okunamadı: {exc}")
+        return {"items": [], "recipes": [], "sources": [], "warnings": []}
 
-    except ValueError as e:
-        st.error(str(e))
-        st.stop()
 
-    for warn in data["warnings"]:
-        st.info(warn)
+def ring_color(record):
+    status = record["status"]
+    days = record["days"]
+    if "geçmiş" in status.casefold():
+        return "#ff526f"
+    if days is None:
+        return "#a28abc"
+    if days <= 1:
+        return "#ff5979"
+    if days <= 3:
+        return "#ffc83e"
+    return "#43e0b5"
 
-    if not data["items"]:
-        st.error("Tanınan ürün bulunamadı.")
-        st.stop()
 
-    st.subheader("📊 Ürün durumu")
-
-    for item in data["items"]:
-        product = item["product"]
-
-        with st.container(border=True):
-            st.markdown(
-                f"**{product.name.title()}** × {product.quantity}"
-            )
-
-            st.write(f"**Durum:** {item['status']}")
-
-            if item["days"] is not None:
-                st.write(
-                    f"Etiket tarihine kalan gün: {item['days']}"
-                )
-
-            st.caption(item["advice"])
-
-    st.subheader("🍳 Tarif önerileri")
-
-    recipes = data["recipes"]
-
-    if not recipes:
-        st.info(
-            "Tarih bilgisi uygun olan ürünlerle "
-            "eşleşen tarif yok."
+def radar_html(records):
+    pieces = []
+    total = min(len(records), 16)
+    for i, record in enumerate(records[:total]):
+        p = record["product"]
+        days = record["days"]
+        # Tarihi yakın olanlar radarın merkezine daha yakın.
+        days_radius = .21 if days is None else (.20 + min(max(days, 0), 8) * .037)
+        rad = (i * 360 / max(total, 1) - 90 + (i % 2) * 14) * math.pi / 180
+        x = 50 + 100 * days_radius * math.cos(rad)
+        y = 50 + 100 * days_radius * math.sin(rad)
+        days_text = "tarih yok" if days is None else (f"{days} gün" if days >= 0 else "tarih geçmiş")
+        label = html.escape(f"{p.name}: {days_text}", quote=True)
+        icon = html.escape(icon_of(p.name))
+        pieces.append(
+            f'<div class="radar-dot" title="{label}" '
+            f'style="left:{x:.2f}%;top:{y:.2f}%;--ring:{ring_color(record)}">{icon}</div>'
         )
+    return (
+        '<div class="radar-space"><div class="radar-dial">'
+        '<div class="radar-sweep"></div>'
+        '<div class="radar-circle-label" style="left:69%;top:34%">7g</div>'
+        '<div class="radar-circle-label" style="left:60%;top:46%">3g</div>'
+        '<div class="radar-center"></div>' + "".join(pieces) +
+        '</div></div>'
+    )
 
+
+st.markdown('<div class="hero-title">israf Radarı</div>', unsafe_allow_html=True)
+st.markdown(
+    '<div class="hero-sub">Merkeze yaklaşan ürünün etiket tarihi yaklaşıyor. '
+    'Karar her zaman sizin. Veriler örnektir veya sizin girdiklerinizdir.</div>',
+    unsafe_allow_html=True,
+)
+
+# Üst navigasyon: radar, fiş, etki.
+page = st.radio("Bölüm", ["Radar", "Fiş", "Etki"], horizontal=True, label_visibility="collapsed")
+
+if page == "Fiş":
+    st.markdown('<div class="section-title">🧾 Fiş / alışveriş listesi</div>', unsafe_allow_html=True)
+    st.caption("Her satır: ürün | YYYY-AA-GG | adet | STT/TETT. Yalnız ürün adını da yazabilirsiniz.")
+    st.text_area("Ürünleri buraya yaz", height=240, key="grocery_text")
+    st.info("Fotoğraftan otomatik fiş okuma (OCR) henüz yok. Fişteki ürünleri metin olarak gir.")
+    if st.button("Listeyi radarda görmek için kaydet", type="primary"):
+        st.success("Liste kaydedildi. Üstten Radar bölümüne geçebilirsin.")
+    st.caption("Liste aynı oturumda saklanır. Girilen tarih, gerçek bozulma tahmini değildir.")
+
+elif page == "Radar":
+    offset = st.slider("📅 Bugünden kaç gün sonrasına bakılsın?", min_value=0, max_value=7, value=0, step=1)
+    focus = date.today() + timedelta(days=offset)
+    st.markdown(
+        f'<span class="orange">{"Bugün" if offset == 0 else "+" + str(offset) + " gün"}</span>'
+        f' <span class="mini-meta">· {focus.strftime("%d.%m.%Y")}</span>',
+        unsafe_allow_html=True,
+    )
+    data = get_data(focus)
+    records = data["items"]
+    if records:
+        st.markdown(radar_html(records), unsafe_allow_html=True)
+        st.caption("🔴 Acil/tarihi geçmiş  ·  🟡 Yakın  ·  🟢 Daha uzak  ·  ⚪ Tarih bilinmiyor")
+        st.caption("Dairelerin uzaklığı yalnızca girdiğiniz etiket tarihine göre hesaplanır, bozulmayı ölçmez.")
+
+        st.markdown('<div class="section-title">Önce bunlar</div>', unsafe_allow_html=True)
+        prioritized = sorted(
+            records,
+            key=lambda r: (r["days"] is None, r["days"] if r["days"] is not None else 9999),
+        )
+        for idx, rec in enumerate(prioritized):
+            p = rec["product"]
+            days = rec["days"]
+            if days is None:
+                subtitle = "Etiket tarihi bilinmiyor"
+            elif days < 0:
+                subtitle = "Etiket tarihi geçti"
+            elif days == 0:
+                subtitle = "Etiket tarihi bugün"
+            else:
+                subtitle = f"{days} gün kaldı"
+            with st.container(border=True):
+                left, cook, freeze = st.columns([3.1, 1.05, 1.15], vertical_alignment="center")
+                with left:
+                    st.markdown(
+                        f'<div class="product-mini">{html.escape(icon_of(p.name))} &nbsp;'
+                        f'{html.escape(p.name.title())} × {p.quantity}</div>'
+                        f'<span class="mini-meta">{html.escape(subtitle)} · {html.escape(p.date_type)}</span>',
+                        unsafe_allow_html=True,
+                    )
+                disabled = rec["status"] not in {"Tarih yaklaşıyor", "Tarih var"}
+                with cook:
+                    if st.button("🍳 Pişir", key=f"cook-{idx}", disabled=disabled, use_container_width=True):
+                        st.session_state["action_message"] = (
+                            f"{p.name.title()} için aşağıdaki tarif bölümünü inceleyebilirsin. "
+                            "Etiket ve saklama koşulları uygun değilse tüketme."
+                        )
+                with freeze:
+                    if st.button("❄️ Dondur", key=f"freeze-{idx}", disabled=disabled, use_container_width=True):
+                        st.session_state["action_message"] = (
+                            f"{p.name.title()} için dondurma uygunluğu ürünün türüne, ambalajına ve "
+                            "saklanma geçmişine bağlıdır. Ürün zaten bozulmuşsa dondurmak güvenli yapmaz."
+                        )
+                if disabled:
+                    st.caption("Tarihi geçmiş veya belirsiz ürün için pişirme/dondurma önerisi verilmez.")
+        if st.session_state.get("action_message"):
+            st.info(st.session_state["action_message"])
+
+        st.markdown('<div class="section-title">🍳 Tarif önerileri</div>', unsafe_allow_html=True)
+        st.caption("Gemini yeni tarif üretir; Çevrimdışı seçeneği yalnızca hazır tarifleri gösterir.")
+        method = st.selectbox("Tarif yöntemi", ["Gemini", "Çevrimdışı"], index=0)
+        today_data = get_data(date.today())  # Gelecek gün simülasyonu modele güvenlik onayı vermez.
+        input_id = hashlib.sha256(st.session_state.grocery_text.encode("utf-8")).hexdigest()
+        if st.session_state.get("recipe_input_id") != input_id:
+            st.session_state.pop("generated_recipes", None)
+            st.session_state.pop("generated_tokens", None)
+        if method == "Gemini":
+            if st.button("✨ Gemini ile yeni tarifler üret", type="primary"):
+                try:
+                    with st.spinner("Gemini tarif hazırlıyor..."):
+                        recipes, n_in, n_out = yeni_tarif_uret(today_data["items"])
+                    st.session_state["generated_recipes"] = recipes
+                    st.session_state["generated_tokens"] = (n_in, n_out)
+                    st.session_state["recipe_input_id"] = input_id
+                except Exception as exc:
+                    st.error(
+                        "Gemini yanıtı alınamadı. Secrets, model adı veya kullanılabilir ürünleri kontrol et. "
+                        f"Hata türü: {type(exc).__name__}"
+                    )
+            for j, recipe in enumerate(st.session_state.get("generated_recipes", []), 1):
+                with st.expander(f"🍽️ {j}. {recipe['name']}", expanded=j == 1):
+                    st.write("**Malzemeler:** " + ", ".join(recipe["ingredients"]))
+                    for num, step in enumerate(recipe["steps"], 1):
+                        st.write(f"{num}. {step}")
+            if st.session_state.get("generated_tokens"):
+                ni, no = st.session_state["generated_tokens"]
+                st.caption(f"Gerçek API kullanımı: {ni} giriş + {no} çıkış token")
+        else:
+            if not today_data["recipes"]:
+                st.info("Hazır tariflerde eşleşme bulunamadı. Gemini ile yeni tarif deneyebilirsin.")
+            for recipe in today_data["recipes"]:
+                with st.expander("🍽️ " + recipe["name"]):
+                    st.write("**Malzemeler:** " + ", ".join(recipe["ingredients"]))
+                    st.write(recipe["steps"])
+
+        with st.expander("📚 Kaynaklar ve güvenlik notu"):
+            for src in today_data["sources"]:
+                st.markdown(f"[{src['title']}]({src['url']})")
+                st.caption(src["summary"])
+            st.warning("Tarihi geçmemiş ürün bile yanlış saklanmışsa güvenli değildir. Gıdayı şüpheli bulursan tüketme.")
     else:
-        chosen = recipes[0]
+        st.info("Henüz analiz edilecek ürün yok. Fiş sekmesinden ürün ekle.")
 
-        if provider != "Çevrimdışı":
+else:  # Etki
+    data = get_data(date.today())
+    records = data["items"]
+    st.markdown('<div class="section-title">🌍 Etki özeti</div>', unsafe_allow_html=True)
+    c1, c2, c3 = st.columns(3)
+    c1.metric("Ürün", len(records))
+    c2.metric("≤ 2 gün", sum(1 for r in records if r["days"] is not None and 0 <= r["days"] <= 2))
+    c3.metric("Hazır tarif", len(data["recipes"]))
+    st.markdown('<div class="info-panel">Bu değerler liste takibini gösterir. Kurtarılan gıda miktarı, CO₂ tasarrufu veya gerçek israf azaltımı ölçülmemektedir.</div>', unsafe_allow_html=True)
+    st.markdown("#### 💰 API maliyeti")
+    ni, no = st.session_state.get("generated_tokens", (207, 240))
+    if "generated_tokens" not in st.session_state:
+        st.caption("Aşağıdaki token sayıları örnektir; gerçek API ölçümü için Gemini ile tarif oluştur.")
+    else:
+        st.caption("Görünen token sayıları bu oturumdaki son Gemini isteğinden alınmıştır.")
+    rin = st.number_input("Model girdi fiyatı (USD / 1 milyon token)", min_value=0.0, value=0.0, step=0.1)
+    rout = st.number_input("Model çıktı fiyatı (USD / 1 milyon token)", min_value=0.0, value=0.0, step=0.1)
+    cost = calculate_cost(ni, no, rin, rout)
+    st.write(f"İstek: **${cost:.6f}**")
+    st.write(f"1.000 kullanıcı × ayda 4 istek: **${cost * 4000:.4f}**")
+    st.caption("Güncel fiyatları model sağlayıcının tarifesinden girmen gerekir. Varsayılan 0, ücretsiz kullanım kanıtı değildir.")
 
-            try:
-                chosen, input_tokens, output_tokens = model_recipe(
-                    provider,
-                    recipes,
-                    data["sources"]
-                )
-
-                st.success("Yapay zekâ bir tarif seçti.")
-
-                st.caption(
-                    f"Token kullanımı: {input_tokens} giriş, "
-                    f"{output_tokens} çıkış"
-                )
-
-            except Exception:
-                st.warning(
-                    "Model kullanılamadı. "
-                    "Çevrimdışı öneri gösteriliyor."
-                )
-
-        st.markdown(f"**{chosen['name']}**")
-
-        st.write(
-            "Malzemeler: " +
-            ", ".join(chosen["ingredients"])
-        )
-
-        st.write(chosen["steps"])
-
-        if len(recipes) > 1:
-            st.write(
-                "Diğer tarifler: " +
-                ", ".join(
-                    r["name"]
-                    for r in recipes
-                    if r["id"] != chosen["id"]
-                )
-            )
-
-    st.subheader("📚 Kaynaklar")
-
-    for source in data["sources"]:
-        st.markdown(
-            f"[{source['title']}]({source['url']})"
-        )
-
-        st.caption(source["summary"])
-
-
-with st.expander("💰 API maliyeti örneği"):
-
-    in_rate = st.number_input(
-        "Girdi USD / 1 milyon token",
-        min_value=0.0,
-        value=0.0,
-        step=0.1
-    )
-
-    out_rate = st.number_input(
-        "Çıktı USD / 1 milyon token",
-        min_value=0.0,
-        value=0.0,
-        step=0.1
-    )
-
-    one = calculate_cost(
-        500, 100, in_rate, out_rate
-    )
-
-    st.write(f"Bir istek: ${one:.6f}")
-
-    st.write(
-        f"1000 kullanıcı × ayda 4 istek: ${one * 4000:.4f}"
-    )
+st.caption("Deneysel öğrenci projesi · Son karar kullanıcıya aittir · Gıda güvenliği garantisi verilmez.")
