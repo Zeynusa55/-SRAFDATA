@@ -89,11 +89,34 @@ class Product(BaseModel):
         return self
 
 def known_name(text):
-    text = text.casefold()
+    text = text.strip().casefold()
+
+    # Önceden tanımlanmış ürünleri kontrol et
     for canonical, variations in ALIASES.items():
         for name in variations:
-            if re.search(r"(?<!\w)" + re.escape(name) + r"(?!\w)", text):
+            if re.search(
+                r"(?<!\w)" + re.escape(name) + r"(?!\w)",
+                text
+            ):
                 return canonical
+
+    # Ürün ismindeki miktarları temizle
+    text = re.sub(
+        r"\b\d+(?:[.,]\d+)?\s*(?:kg|gr|g|lt|l|ml|adet)\b",
+        " ",
+        text
+    )
+
+    # Fişteki fiyat benzeri sayıları temizle
+    text = re.sub(r"\b\d+[.,]\d+\b", " ", text)
+
+    # Gereksiz boşlukları kaldır
+    text = re.sub(r"\s+", " ", text).strip()
+
+    # Geçerli isim biçimini kontrol et
+    if re.fullmatch(r"[a-zçğıöşü ]{2,60}", text):
+        return text
+
     return None
 
 
