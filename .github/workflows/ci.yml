@@ -1,0 +1,60 @@
+name: Gida Israfi Radari - Test ve Degerlendirme
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test-ve-eval:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Kodlari indir
+        uses: actions/checkout@v7
+
+      - name: Python kur
+        uses: actions/setup-python@v7
+        with:
+          python-version: '3.11'
+          cache: pip
+
+      - name: Kutuphaneleri kur
+        run: python -m pip install -r requirements.txt
+
+      - name: Birim testleri
+        run: python -m pytest -q test_engine.py
+
+      - name: 30 vakalik degerlendirme
+        run: python eval_runner_30.py
+
+      - name: Degerlendirme sonucunu denetle
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+
+          p = Path('reports/eval_report_30.json')
+          result = json.loads(p.read_text(encoding='utf-8'))
+          total = result['total']
+          passed = result['passed']
+          attacks = result['adversarial_total']
+          attacks_passed = result['adversarial_passed']
+          print(f'Degerlendirme: {passed}/{total}')
+          print(f'Zorlayici girdiler: {attacks_passed}/{attacks}')
+          assert total >= 30, 'En az 30 vaka olmali'
+          assert attacks >= 8, 'En az 8 zorlayici vaka olmali'
+          assert result['failed'] == 0, 'Basarisiz degerlendirme vakasi var'
+          assert attacks_passed == attacks, 'Basarisiz zorlayici vaka var'
+          PY
+
+      - name: Test raporlarini sakla
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: degerlendirme-raporlari
+          path: reports/
+          if-no-files-found: warn
