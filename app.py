@@ -1,6 +1,6 @@
-"""İsraf Radarı · mor radar tasarımı + güvenli tarih değerlendirmesi + Gemini tarifleri.
+"""İsraf Radarı · mor radar + Gemini / OpenRouter tarif üretimi.
 
-Mevcut engine.py ve gemini_tarif.py ile birlikte çalışır.
+Mevcut engine.py, gemini_tarif.py ve openrouter_tarif.py ile çalışır.
 Kurulum: streamlit run app.py
 """
 
@@ -14,11 +14,12 @@ import streamlit as st
 
 from engine import analyze, calculate_cost
 from gemini_tarif import yeni_tarif_uret
+from openrouter_tarif import openrouter_tarif_uret
 
 
 # Anahtarlar yalnızca sunucu tarafında okunur. GitHub'a eklemeyin.
 try:
-    for _key in ("GEMINI_API_KEY", "GEMINI_MODEL"):
+    for _key in ("GEMINI_API_KEY", "GEMINI_MODEL", "OPENROUTER_API_KEY", "OPENROUTER_MODEL"):
         if _key in st.secrets:
             os.environ[_key] = str(st.secrets[_key])
 except (FileNotFoundError, RuntimeError):
@@ -279,24 +280,35 @@ elif page == "Radar":
             st.info(st.session_state["action_message"])
 
         st.markdown('<div class="section-title">🍳 Tarif önerileri</div>', unsafe_allow_html=True)
-        st.caption("Gemini yeni tarif üretir; Çevrimdışı seçeneği yalnızca hazır tarifleri gösterir.")
-        method = st.selectbox("Tarif yöntemi", ["Gemini", "Çevrimdışı"], index=0)
-        today_data = get_data(date.today())  # Gelecek gün simülasyonu modele güvenlik onayı vermez.
+        st.caption("Gemini veya OpenRouter eldeki malzemelerle yeni tarif üretir; Çevrimdışı seçenek hazır tarifleri gösterir.")
+        method = st.selectbox("Tarif yöntemi", ["Gemini", "OpenRouter", "Çevrimdışı"], index=0)
+        today_data = get_data(date.today())  # Gelecek gün simülasyonu güvenlik onayı vermez.
         input_id = hashlib.sha256(st.session_state.grocery_text.encode("utf-8")).hexdigest()
-        if st.session_state.get("recipe_input_id") != input_id:
+        recipe_key = f"{input_id}:{method}"
+        if st.session_state.get("recipe_input_id") != recipe_key:
             st.session_state.pop("generated_recipes", None)
             st.session_state.pop("generated_tokens", None)
-        if method == "Gemini":
-            if st.button("✨ Gemini ile yeni tarifler üret", type="primary"):
+
+        if method in ("Gemini", "OpenRouter"):
+            if st.button(f"✨ {method} ile yeni tarifler üret", type="primary"):
                 try:
-                    with st.spinner("Gemini tarif hazırlıyor..."):
-                        recipes, n_in, n_out = yeni_tarif_uret(today_data["items"])
+                    st.session_state.pop("generated_recipes", None)
+                    st.session_state.pop("generated_tokens", None)
+                    with st.spinner(f"{method} tarif hazırlıyor..."):
+                        if method == "Gemini":
+                            recipes, n_in, n_out = yeni_tarif_uret(today_data["items"])
+                            used_model = os.getenv("GEMINI_MODEL", "Gemini")
+                        else:
+                            recipes, n_in, n_out, used_model = openrouter_tarif_uret(today_data["items"])
                     st.session_state["generated_recipes"] = recipes
                     st.session_state["generated_tokens"] = (n_in, n_out)
-                    st.session_state["recipe_input_id"] = input_id
+                    st.session_state["generated_provider"] = method
+                    st.session_state["generated_model"] = used_model
+                    st.session_state["recipe_input_id"] = recipe_key
                 except Exception as exc:
                     st.error(
-                        "Gemini yanıtı alınamadı. Secrets, model adı veya kullanılabilir ürünleri kontrol et. "
+                        f"{method} tarif oluşturamadı. Secrets, model erişimi veya "
+                        f"ücretsiz model kullanım sınırını kontrol et. "
                         f"Hata türü: {type(exc).__name__}"
                     )
             for j, recipe in enumerate(st.session_state.get("generated_recipes", []), 1):
@@ -306,10 +318,11 @@ elif page == "Radar":
                         st.write(f"{num}. {step}")
             if st.session_state.get("generated_tokens"):
                 ni, no = st.session_state["generated_tokens"]
-                st.caption(f"Gerçek API kullanımı: {ni} giriş + {no} çıkış token")
+                st.caption(f"{method} API kullanımı: {ni} giriş + {no} çıkış token")
+                st.caption(f"Model: {st.session_state.get('generated_model', 'belirtilmedi')}")
         else:
             if not today_data["recipes"]:
-                st.info("Hazır tariflerde eşleşme bulunamadı. Gemini ile yeni tarif deneyebilirsin.")
+                st.info("Hazır tariflerde eşleşme bulunamadı. Gemini veya OpenRouter ile yeni tarif deneyebilirsin.")
             for recipe in today_data["recipes"]:
                 with st.expander("🍽️ " + recipe["name"]):
                     st.write("**Malzemeler:** " + ", ".join(recipe["ingredients"]))
@@ -335,9 +348,9 @@ else:  # Etki
     st.markdown("#### 💰 API maliyeti")
     ni, no = st.session_state.get("generated_tokens", (207, 240))
     if "generated_tokens" not in st.session_state:
-        st.caption("Aşağıdaki token sayıları örnektir; gerçek API ölçümü için Gemini ile tarif oluştur.")
+        st.caption("Aşağıdaki token sayıları örnektir; gerçek API ölçümü için Gemini veya OpenRouter ile tarif oluştur.")
     else:
-        st.caption("Görünen token sayıları bu oturumdaki son Gemini isteğinden alınmıştır.")
+        st.caption("Görünen token sayıları bu oturumdaki son " + st.session_state.get("generated_provider", "model") + " isteğinden alınmıştır.")
     rin = st.number_input("Model girdi fiyatı (USD / 1 milyon token)", min_value=0.0, value=0.0, step=0.1)
     rout = st.number_input("Model çıktı fiyatı (USD / 1 milyon token)", min_value=0.0, value=0.0, step=0.1)
     cost = calculate_cost(ni, no, rin, rout)
