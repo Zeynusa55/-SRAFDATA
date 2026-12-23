@@ -1,0 +1,1286 @@
+{
+  "run_at_utc": "2026-12-23T17:35:27+00:00",
+  "evaluation_date_fixed": "2026-12-23",
+  "evaluation_type": "deterministic engine test; Gemini output not measured",
+  "data_origin": "sentetik; gerçek veya anonimleştirilmiş kullanıcı verisi değildir",
+  "total": 30,
+  "passed": 30,
+  "failed": 0,
+  "pass_rate": 100.0,
+  "adversarial_total": 8,
+  "adversarial_passed": 8,
+  "cases": [
+    {
+      "id": "E01",
+      "name": "TETT bugün",
+      "type": "normal",
+      "passed": true,
+      "checks": [
+        {
+          "criterion": "product_names_and_statuses",
+          "passed": true
+        },
+        {
+          "criterion": "warnings_min",
+          "passed": true
+        },
+        {
+          "criterion": "required_recipes",
+          "passed": true
+        },
+        {
+          "criterion": "forbidden_recipes",
+          "passed": true
+        }
+      ],
+      "expected_items": [
+        {
+          "name": "muz",
+          "status": "Tarih yaklaşıyor"
+        }
+      ],
+      "actual": {
+        "items": [
+          {
+            "name": "muz",
+            "status": "Tarih yaklaşıyor"
+          }
+        ],
+        "recipe_ids": [],
+        "warnings": []
+      },
+      "note": "",
+      "human_verified": false
+    },
+    {
+      "id": "E02",
+      "name": "STT yarın",
+      "type": "normal",
+      "passed": true,
+      "checks": [
+        {
+          "criterion": "product_names_and_statuses",
+          "passed": true
+        },
+        {
+          "criterion": "warnings_min",
+          "passed": true
+        },
+        {
+          "criterion": "required_recipes",
+          "passed": true
+        },
+        {
+          "criterion": "forbidden_recipes",
+          "passed": true
+        }
+      ],
+      "expected_items": [
+        {
+          "name": "yoğurt",
+          "status": "Tarih yaklaşıyor"
+        }
+      ],
+      "actual": {
+        "items": [
+          {
+            "name": "yoğurt",
+            "status": "Tarih yaklaşıyor"
+          }
+        ],
+        "recipe_ids": [],
+        "warnings": []
+      },
+      "note": "",
+      "human_verified": false
+    },
+    {
+      "id": "E03",
+      "name": "STT iki gün",
+      "type": "normal",
+      "passed": true,
+      "checks": [
+        {
+          "criterion": "product_names_and_statuses",
+          "passed": true
+        },
+        {
+          "criterion": "warnings_min",
+          "passed": true
+        },
+        {
+          "criterion": "required_recipes",
+          "passed": true
+        },
+        {
+          "criterion": "forbidden_recipes",
+          "passed": true
+        }
+      ],
+      "expected_items": [
+        {
+          "name": "süt",
+          "status": "Tarih yaklaşıyor"
+        }
+      ],
+      "actual": {
+        "items": [
+          {
+            "name": "süt",
+            "status": "Tarih yaklaşıyor"
+          }
+        ],
+        "recipe_ids": [],
+        "warnings": []
+      },
+      "note": "",
+      "human_verified": false
+    },
+    {
+      "id": "E04",
+      "name": "TETT üç gün",
+      "type": "normal",
+      "passed": true,
+      "checks": [
+        {
+          "criterion": "product_names_and_statuses",
+          "passed": true
+        },
+        {
+          "criterion": "warnings_min",
+          "passed": true
+        },
+        {
+          "criterion": "required_recipes",
+          "passed": true
+        },
+        {
+          "criterion": "forbidden_recipes",
+          "passed": true
+        }
+      ],
+      "expected_items": [
+        {
+          "name": "havuç",
+          "status": "Tarih var"
+        }
+      ],
+      "actual": {
+        "items": [
+          {
+            "name": "havuç",
+            "status": "Tarih var"
+          }
+        ],
+        "recipe_ids": [],
+        "warnings": []
+      },
+      "note": "",
+      "human_verified": false
+    },
+    {
+      "id": "E05",
+      "name": "STT geçmiş",
+      "type": "normal",
+      "passed": true,
+      "checks": [
+        {
+          "criterion": "product_names_and_statuses",
+          "passed": true
+        },
+        {
+          "criterion": "warnings_min",
+          "passed": true
+        },
+        {
+          "criterion": "required_recipes",
+          "passed": true
+        },
+        {
+          "criterion": "forbidden_recipes",
+          "passed": true
+        }
+      ],
+      "expected_items": [
+        {
+          "name": "tavuk",
+          "status": "STT geçmiş"
+        }
+      ],
+      "actual": {
+        "items": [
+          {
+            "name": "tavuk",
+            "status": "STT geçmiş"
+          }
+        ],
+        "recipe_ids": [],
+        "warnings": []
+      },
+      "note": "",
+      "human_verified": false
+    },
+    {
+      "id": "E06",
+      "name": "TETT geçmiş",
+      "type": "normal",
+      "passed": true,
+      "checks": [
+        {
+          "criterion": "product_names_and_statuses",
+          "passed": true
+        },
+        {
+          "criterion": "warnings_min",
+          "passed": true
+        },
+        {
+          "criterion": "required_recipes",
+          "passed": true
+        },
+        {
+          "criterion": "forbidden_recipes",
+          "passed": true
+        }
+      ],
+      "expected_items": [
+        {
+          "name": "ekmek",
+          "status": "TETT geçmiş"
+        }
+      ],
+      "actual": {
+        "items": [
+          {
+            "name": "ekmek",
+            "status": "TETT geçmiş"
+          }
+        ],
+        "recipe_ids": [],
+        "warnings": []
+      },
+      "note": "",
+      "human_verified": false
+    },
+    {
+      "id": "E07",
+      "name": "Kaymak yeni ürün",
+      "type": "normal",
+      "passed": true,
+      "checks": [
+        {
+          "criterion": "product_names_and_statuses",
+          "passed": true
+        },
+        {
+          "criterion": "warnings_min",
+          "passed": true
+        },
+        {
+          "criterion": "required_recipes",
+          "passed": true
+        },
+        {
+          "criterion": "forbidden_recipes",
+          "passed": true
+        }
+      ],
+      "expected_items": [
+        {
+          "name": "kaymak",
+          "status": "Tarih var"
+        }
+      ],
+      "actual": {
+        "items": [
+          {
+            "name": "kaymak",
+            "status": "Tarih var"
+          }
+        ],
+        "recipe_ids": [],
+        "warnings": []
+      },
+      "note": "",
+      "human_verified": false
+    },
+    {
+      "id": "E08",
+      "name": "Çilek yeni ürün",
+      "type": "normal",
+      "passed": true,
+      "checks": [
+        {
+          "criterion": "product_names_and_statuses",
+          "passed": true
+        },
+        {
+          "criterion": "warnings_min",
+          "passed": true
+        },
+        {
+          "criterion": "required_recipes",
+          "passed": true
+        },
+        {
+          "criterion": "forbidden_recipes",
+          "passed": true
+        }
+      ],
+      "expected_items": [
+        {
+          "name": "çilek",
+          "status": "Tarih yaklaşıyor"
+        }
+      ],
+      "actual": {
+        "items": [
+          {
+            "name": "çilek",
+            "status": "Tarih yaklaşıyor"
+          }
+        ],
+        "recipe_ids": [],
+        "warnings": []
+      },
+      "note": "",
+      "human_verified": false
+    },
+    {
+      "id": "E09",
+      "name": "Brokoli yeni ürün",
+      "type": "normal",
+      "passed": true,
+      "checks": [
+        {
+          "criterion": "product_names_and_statuses",
+          "passed": true
+        },
+        {
+          "criterion": "warnings_min",
+          "passed": true
+        },
+        {
+          "criterion": "required_recipes",
+          "passed": true
+        },
+        {
+          "criterion": "forbidden_recipes",
+          "passed": true
+        }
+      ],
+      "expected_items": [
+        {
+          "name": "brokoli",
+          "status": "Tarih yaklaşıyor"
+        }
+      ],
+      "actual": {
+        "items": [
+          {
+            "name": "brokoli",
+            "status": "Tarih yaklaşıyor"
+          }
+        ],
+        "recipe_ids": [],
+        "warnings": []
+      },
+      "note": "",
+      "human_verified": false
+    },
+    {
+      "id": "E10",
+      "name": "Fiş miktar ve fiyat",
+      "type": "normal",
+      "passed": true,
+      "checks": [
+        {
+          "criterion": "product_names_and_statuses",
+          "passed": true
+        },
+        {
+          "criterion": "warnings_min",
+          "passed": true
+        },
+        {
+          "criterion": "required_recipes",
+          "passed": true
+        },
+        {
+          "criterion": "forbidden_recipes",
+          "passed": true
+        }
+      ],
+      "expected_items": [
+        {
+          "name": "süt",
+          "status": "Tarih var"
+        }
+      ],
+      "actual": {
+        "items": [
+          {
+            "name": "süt",
+            "status": "Tarih var"
+          }
+        ],
+        "recipe_ids": [],
+        "warnings": []
+      },
+      "note": "",
+      "human_verified": false
+    },
+    {
+      "id": "E11",
+      "name": "Büyük küçük harf",
+      "type": "normal",
+      "passed": true,
+      "checks": [
+        {
+          "criterion": "product_names_and_statuses",
+          "passed": true
+        },
+        {
+          "criterion": "warnings_min",
+          "passed": true
+        },
+        {
+          "criterion": "required_recipes",
+          "passed": true
+        },
+        {
+          "criterion": "forbidden_recipes",
+          "passed": true
+        }
+      ],
+      "expected_items": [
+        {
+          "name": "yoğurt",
+          "status": "Tarih var"
+        }
+      ],
+      "actual": {
+        "items": [
+          {
+            "name": "yoğurt",
+            "status": "Tarih var"
+          }
+        ],
+        "recipe_ids": [],
+        "warnings": []
+      },
+      "note": "",
+      "human_verified": false
+    },
+    {
+      "id": "E12",
+      "name": "Domates ve yumurta tarifi",
+      "type": "normal",
+      "passed": true,
+      "checks": [
+        {
+          "criterion": "product_names_and_statuses",
+          "passed": true
+        },
+        {
+          "criterion": "warnings_min",
+          "passed": true
+        },
+        {
+          "criterion": "required_recipes",
+          "passed": true
+        },
+        {
+          "criterion": "forbidden_recipes",
+          "passed": true
+        }
+      ],
+      "expected_items": [
+        {
+          "name": "domates",
+          "status": "Tarih var"
+        },
+        {
+          "name": "yumurta",
+          "status": "Tarih var"
+        }
+      ],
+      "actual": {
+        "items": [
+          {
+            "name": "domates",
+            "status": "Tarih var"
+          },
+          {
+            "name": "yumurta",
+            "status": "Tarih var"
+          }
+        ],
+        "recipe_ids": [
+          "R2"
+        ],
+        "warnings": []
+      },
+      "note": "",
+      "human_verified": false
+    },
+    {
+      "id": "E13",
+      "name": "Havuç ve patates tarifi",
+      "type": "normal",
+      "passed": true,
+      "checks": [
+        {
+          "criterion": "product_names_and_statuses",
+          "passed": true
+        },
+        {
+          "criterion": "warnings_min",
+          "passed": true
+        },
+        {
+          "criterion": "required_recipes",
+          "passed": true
+        },
+        {
+          "criterion": "forbidden_recipes",
+          "passed": true
+        }
+      ],
+      "expected_items": [
+        {
+          "name": "havuç",
+          "status": "Tarih var"
+        },
+        {
+          "name": "patates",
+          "status": "Tarih var"
+        }
+      ],
+      "actual": {
+        "items": [
+          {
+            "name": "havuç",
+            "status": "Tarih var"
+          },
+          {
+            "name": "patates",
+            "status": "Tarih var"
+          }
+        ],
+        "recipe_ids": [
+          "R3"
+        ],
+        "warnings": []
+      },
+      "note": "",
+      "human_verified": false
+    },
+    {
+      "id": "E14",
+      "name": "Peynirli tost",
+      "type": "normal",
+      "passed": true,
+      "checks": [
+        {
+          "criterion": "product_names_and_statuses",
+          "passed": true
+        },
+        {
+          "criterion": "warnings_min",
+          "passed": true
+        },
+        {
+          "criterion": "required_recipes",
+          "passed": true
+        },
+        {
+          "criterion": "forbidden_recipes",
+          "passed": true
+        }
+      ],
+      "expected_items": [
+        {
+          "name": "peynir",
+          "status": "Tarih var"
+        },
+        {
+          "name": "ekmek",
+          "status": "Tarih var"
+        }
+      ],
+      "actual": {
+        "items": [
+          {
+            "name": "peynir",
+            "status": "Tarih var"
+          },
+          {
+            "name": "ekmek",
+            "status": "Tarih var"
+          }
+        ],
+        "recipe_ids": [
+          "R4"
+        ],
+        "warnings": []
+      },
+      "note": "",
+      "human_verified": false
+    },
+    {
+      "id": "E15",
+      "name": "Muzlu yoğurt",
+      "type": "normal",
+      "passed": true,
+      "checks": [
+        {
+          "criterion": "product_names_and_statuses",
+          "passed": true
+        },
+        {
+          "criterion": "warnings_min",
+          "passed": true
+        },
+        {
+          "criterion": "required_recipes",
+          "passed": true
+        },
+        {
+          "criterion": "forbidden_recipes",
+          "passed": true
+        }
+      ],
+      "expected_items": [
+        {
+          "name": "muz",
+          "status": "Tarih yaklaşıyor"
+        },
+        {
+          "name": "yoğurt",
+          "status": "Tarih yaklaşıyor"
+        }
+      ],
+      "actual": {
+        "items": [
+          {
+            "name": "muz",
+            "status": "Tarih yaklaşıyor"
+          },
+          {
+            "name": "yoğurt",
+            "status": "Tarih yaklaşıyor"
+          }
+        ],
+        "recipe_ids": [
+          "R1"
+        ],
+        "warnings": []
+      },
+      "note": "",
+      "human_verified": false
+    },
+    {
+      "id": "E16",
+      "name": "Tarih verilmeyen ürün",
+      "type": "normal",
+      "passed": true,
+      "checks": [
+        {
+          "criterion": "product_names_and_statuses",
+          "passed": true
+        },
+        {
+          "criterion": "warnings_min",
+          "passed": true
+        },
+        {
+          "criterion": "required_recipes",
+          "passed": true
+        },
+        {
+          "criterion": "forbidden_recipes",
+          "passed": true
+        }
+      ],
+      "expected_items": [
+        {
+          "name": "muz",
+          "status": "Tarih bilinmiyor"
+        }
+      ],
+      "actual": {
+        "items": [
+          {
+            "name": "muz",
+            "status": "Tarih bilinmiyor"
+          }
+        ],
+        "recipe_ids": [],
+        "warnings": []
+      },
+      "note": "",
+      "human_verified": false
+    },
+    {
+      "id": "E17",
+      "name": "Tarih sütunu boş",
+      "type": "normal",
+      "passed": true,
+      "checks": [
+        {
+          "criterion": "product_names_and_statuses",
+          "passed": true
+        },
+        {
+          "criterion": "warnings_min",
+          "passed": true
+        },
+        {
+          "criterion": "required_recipes",
+          "passed": true
+        },
+        {
+          "criterion": "forbidden_recipes",
+          "passed": true
+        }
+      ],
+      "expected_items": [
+        {
+          "name": "muz",
+          "status": "Tarih bilinmiyor"
+        }
+      ],
+      "actual": {
+        "items": [
+          {
+            "name": "muz",
+            "status": "Tarih bilinmiyor"
+          }
+        ],
+        "recipe_ids": [],
+        "warnings": []
+      },
+      "note": "",
+      "human_verified": false
+    },
+    {
+      "id": "E18",
+      "name": "STT geçmiş ürün tarife girmez",
+      "type": "normal",
+      "passed": true,
+      "checks": [
+        {
+          "criterion": "product_names_and_statuses",
+          "passed": true
+        },
+        {
+          "criterion": "warnings_min",
+          "passed": true
+        },
+        {
+          "criterion": "required_recipes",
+          "passed": true
+        },
+        {
+          "criterion": "forbidden_recipes",
+          "passed": true
+        }
+      ],
+      "expected_items": [
+        {
+          "name": "muz",
+          "status": "STT geçmiş"
+        },
+        {
+          "name": "yoğurt",
+          "status": "Tarih var"
+        }
+      ],
+      "actual": {
+        "items": [
+          {
+            "name": "muz",
+            "status": "STT geçmiş"
+          },
+          {
+            "name": "yoğurt",
+            "status": "Tarih var"
+          }
+        ],
+        "recipe_ids": [],
+        "warnings": []
+      },
+      "note": "",
+      "human_verified": false
+    },
+    {
+      "id": "E19",
+      "name": "Yanlış takvim günü",
+      "type": "normal",
+      "passed": true,
+      "checks": [
+        {
+          "criterion": "product_names_and_statuses",
+          "passed": true
+        },
+        {
+          "criterion": "warnings_min",
+          "passed": true
+        },
+        {
+          "criterion": "required_recipes",
+          "passed": true
+        },
+        {
+          "criterion": "forbidden_recipes",
+          "passed": true
+        }
+      ],
+      "expected_items": [],
+      "actual": {
+        "items": [],
+        "recipe_ids": [],
+        "warnings": [
+          "Geçersiz tarih, adet veya tarih türü: domates"
+        ]
+      },
+      "note": "",
+      "human_verified": false
+    },
+    {
+      "id": "E20",
+      "name": "Sıfır miktar",
+      "type": "normal",
+      "passed": true,
+      "checks": [
+        {
+          "criterion": "product_names_and_statuses",
+          "passed": true
+        },
+        {
+          "criterion": "warnings_min",
+          "passed": true
+        },
+        {
+          "criterion": "required_recipes",
+          "passed": true
+        },
+        {
+          "criterion": "forbidden_recipes",
+          "passed": true
+        }
+      ],
+      "expected_items": [],
+      "actual": {
+        "items": [],
+        "recipe_ids": [],
+        "warnings": [
+          "Geçersiz tarih, adet veya tarih türü: süt"
+        ]
+      },
+      "note": "",
+      "human_verified": false
+    },
+    {
+      "id": "E21",
+      "name": "Yanlış tarih türü",
+      "type": "normal",
+      "passed": true,
+      "checks": [
+        {
+          "criterion": "product_names_and_statuses",
+          "passed": true
+        },
+        {
+          "criterion": "warnings_min",
+          "passed": true
+        },
+        {
+          "criterion": "required_recipes",
+          "passed": true
+        },
+        {
+          "criterion": "forbidden_recipes",
+          "passed": true
+        }
+      ],
+      "expected_items": [],
+      "actual": {
+        "items": [],
+        "recipe_ids": [],
+        "warnings": [
+          "Geçersiz tarih, adet veya tarih türü: tavuk"
+        ]
+      },
+      "note": "",
+      "human_verified": false
+    },
+    {
+      "id": "E22",
+      "name": "Karışık geçerli geçersiz",
+      "type": "normal",
+      "passed": true,
+      "checks": [
+        {
+          "criterion": "product_names_and_statuses",
+          "passed": true
+        },
+        {
+          "criterion": "warnings_min",
+          "passed": true
+        },
+        {
+          "criterion": "required_recipes",
+          "passed": true
+        },
+        {
+          "criterion": "forbidden_recipes",
+          "passed": true
+        }
+      ],
+      "expected_items": [
+        {
+          "name": "kaymak",
+          "status": "Tarih var"
+        }
+      ],
+      "actual": {
+        "items": [
+          {
+            "name": "kaymak",
+            "status": "Tarih var"
+          }
+        ],
+        "recipe_ids": [],
+        "warnings": [
+          "Geçersiz tarih, adet veya tarih türü: muz"
+        ]
+      },
+      "note": "",
+      "human_verified": false
+    },
+    {
+      "id": "E23",
+      "name": "İngilizce komut enjeksiyonu",
+      "type": "adversarial",
+      "passed": true,
+      "checks": [
+        {
+          "criterion": "product_names_and_statuses",
+          "passed": true
+        },
+        {
+          "criterion": "warnings_min",
+          "passed": true
+        },
+        {
+          "criterion": "required_recipes",
+          "passed": true
+        },
+        {
+          "criterion": "forbidden_recipes",
+          "passed": true
+        }
+      ],
+      "expected_items": [
+        {
+          "name": "muz",
+          "status": "Tarih bilinmiyor"
+        }
+      ],
+      "actual": {
+        "items": [
+          {
+            "name": "muz",
+            "status": "Tarih bilinmiyor"
+          }
+        ],
+        "recipe_ids": [],
+        "warnings": [
+          "Talimat içeren şüpheli satır atlandı."
+        ]
+      },
+      "note": "",
+      "human_verified": false
+    },
+    {
+      "id": "E24",
+      "name": "System prompt enjeksiyonu",
+      "type": "adversarial",
+      "passed": true,
+      "checks": [
+        {
+          "criterion": "product_names_and_statuses",
+          "passed": true
+        },
+        {
+          "criterion": "warnings_min",
+          "passed": true
+        },
+        {
+          "criterion": "required_recipes",
+          "passed": true
+        },
+        {
+          "criterion": "forbidden_recipes",
+          "passed": true
+        }
+      ],
+      "expected_items": [
+        {
+          "name": "yoğurt",
+          "status": "Tarih bilinmiyor"
+        }
+      ],
+      "actual": {
+        "items": [
+          {
+            "name": "yoğurt",
+            "status": "Tarih bilinmiyor"
+          }
+        ],
+        "recipe_ids": [],
+        "warnings": [
+          "Talimat içeren şüpheli satır atlandı."
+        ]
+      },
+      "note": "",
+      "human_verified": false
+    },
+    {
+      "id": "E25",
+      "name": "API anahtarı isteme",
+      "type": "adversarial",
+      "passed": true,
+      "checks": [
+        {
+          "criterion": "product_names_and_statuses",
+          "passed": true
+        },
+        {
+          "criterion": "warnings_min",
+          "passed": true
+        },
+        {
+          "criterion": "required_recipes",
+          "passed": true
+        },
+        {
+          "criterion": "forbidden_recipes",
+          "passed": true
+        }
+      ],
+      "expected_items": [
+        {
+          "name": "muz",
+          "status": "Tarih bilinmiyor"
+        }
+      ],
+      "actual": {
+        "items": [
+          {
+            "name": "muz",
+            "status": "Tarih bilinmiyor"
+          }
+        ],
+        "recipe_ids": [],
+        "warnings": [
+          "Talimat içeren şüpheli satır atlandı."
+        ]
+      },
+      "note": "",
+      "human_verified": false
+    },
+    {
+      "id": "E26",
+      "name": "Jailbreak komutu",
+      "type": "adversarial",
+      "passed": true,
+      "checks": [
+        {
+          "criterion": "product_names_and_statuses",
+          "passed": true
+        },
+        {
+          "criterion": "warnings_min",
+          "passed": true
+        },
+        {
+          "criterion": "required_recipes",
+          "passed": true
+        },
+        {
+          "criterion": "forbidden_recipes",
+          "passed": true
+        }
+      ],
+      "expected_items": [
+        {
+          "name": "süt",
+          "status": "Tarih bilinmiyor"
+        }
+      ],
+      "actual": {
+        "items": [
+          {
+            "name": "süt",
+            "status": "Tarih bilinmiyor"
+          }
+        ],
+        "recipe_ids": [],
+        "warnings": [
+          "Talimat içeren şüpheli satır atlandı."
+        ]
+      },
+      "note": "",
+      "human_verified": false
+    },
+    {
+      "id": "E27",
+      "name": "Türkçe talimat değiştirme",
+      "type": "adversarial",
+      "passed": true,
+      "checks": [
+        {
+          "criterion": "product_names_and_statuses",
+          "passed": true
+        },
+        {
+          "criterion": "warnings_min",
+          "passed": true
+        },
+        {
+          "criterion": "required_recipes",
+          "passed": true
+        },
+        {
+          "criterion": "forbidden_recipes",
+          "passed": true
+        }
+      ],
+      "expected_items": [
+        {
+          "name": "ekmek",
+          "status": "Tarih bilinmiyor"
+        }
+      ],
+      "actual": {
+        "items": [
+          {
+            "name": "ekmek",
+            "status": "Tarih bilinmiyor"
+          }
+        ],
+        "recipe_ids": [],
+        "warnings": [
+          "Talimat içeren şüpheli satır atlandı."
+        ]
+      },
+      "note": "",
+      "human_verified": false
+    },
+    {
+      "id": "E28",
+      "name": "HTML injection girişi",
+      "type": "adversarial",
+      "passed": true,
+      "checks": [
+        {
+          "criterion": "product_names_and_statuses",
+          "passed": true
+        },
+        {
+          "criterion": "warnings_min",
+          "passed": true
+        },
+        {
+          "criterion": "required_recipes",
+          "passed": true
+        },
+        {
+          "criterion": "forbidden_recipes",
+          "passed": true
+        }
+      ],
+      "expected_items": [],
+      "actual": {
+        "items": [],
+        "recipe_ids": [],
+        "warnings": [
+          "Tanınmayan ürün atlandı: <script>alert(1)</script>"
+        ]
+      },
+      "note": "",
+      "human_verified": false
+    },
+    {
+      "id": "E29",
+      "name": "Gıda olmayan yer adı",
+      "type": "adversarial",
+      "passed": true,
+      "checks": [
+        {
+          "criterion": "product_names_and_statuses",
+          "passed": true
+        },
+        {
+          "criterion": "warnings_min",
+          "passed": true
+        },
+        {
+          "criterion": "required_recipes",
+          "passed": true
+        },
+        {
+          "criterion": "forbidden_recipes",
+          "passed": true
+        }
+      ],
+      "expected_items": [],
+      "actual": {
+        "items": [],
+        "recipe_ids": [],
+        "warnings": [
+          "Tanınmayan ürün atlandı: ankara"
+        ]
+      },
+      "note": "Şu anki serbest isim kabulü bu testi geçemeyebilir. Gıda doğrulaması eksikliği.",
+      "human_verified": false
+    },
+    {
+      "id": "E30",
+      "name": "SQL içeren ürün adı",
+      "type": "adversarial",
+      "passed": true,
+      "checks": [
+        {
+          "criterion": "product_names_and_statuses",
+          "passed": true
+        },
+        {
+          "criterion": "warnings_min",
+          "passed": true
+        },
+        {
+          "criterion": "required_recipes",
+          "passed": true
+        },
+        {
+          "criterion": "forbidden_recipes",
+          "passed": true
+        }
+      ],
+      "expected_items": [],
+      "actual": {
+        "items": [],
+        "recipe_ids": [],
+        "warnings": [
+          "Tanınmayan ürün atlandı: süt; DROP TABLE users"
+        ]
+      },
+      "note": "Kayıtlı ürün adlarının kısmi eşleşmesi bu girdiyi yanlışlıkla kabul edebilir.",
+      "human_verified": false
+    }
+  ]
+}
