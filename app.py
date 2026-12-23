@@ -309,7 +309,7 @@ elif page == "Radar":
                     st.error(
                         f"{method} tarif oluşturamadı. Secrets, model erişimi veya "
                         f"ücretsiz model kullanım sınırını kontrol et. "
-                        f"Hata türü: {type(exc).__name__}: {exc}"
+                        f"Hata türü: {type(exc).__name__}: {exc}")
             for j, recipe in enumerate(st.session_state.get("generated_recipes", []), 1):
                 with st.expander(f"🍽️ {j}. {recipe['name']}", expanded=j == 1):
                     st.write("**Malzemeler:** " + ", ".join(recipe["ingredients"]))
