@@ -1,110 +1,172 @@
 """Gıda İsrafı Radarı: Streamlit arayüzü ve dinamik Gemini tarifleri."""
-
-import os
+import streamlit as st
+from engine import analyze, model_recipe, calculate_cost
 from datetime import date, timedelta
 
-import streamlit as st
+st.set_page_config(
+    page_title="Gıda İsrafı Radarı",
+    page_icon="🥬"
+)
 
-from engine import analyze, calculate_cost, model_recipe
-from gemini_tarif import yeni_tarif_uret
-
-# Streamlit Cloud'daki Secrets değerlerini API istemcisine aktar.
-try:
-    for ad in ("GEMINI_API_KEY", "GEMINI_MODEL", "OPENROUTER_API_KEY", "OPENROUTER_MODEL"):
-        if ad in st.secrets:
-            os.environ[ad] = str(st.secrets[ad])
-except FileNotFoundError:
-    pass  # Yerel geliştirme ortamında secrets.toml zorunlu değildir.
-
-st.set_page_config(page_title="Gıda İsrafı Radarı", page_icon="🥬")
 st.title("🥬 Gıda İsrafı Radarı")
-st.write("Alışveriş listeni analiz et, ürünlerinin tarihlerini gör ve tarif önerileri al.")
+
+st.write(
+    "Alışveriş listeni analiz et, öncelikli ürünleri gör "
+    "ve tarif önerisi al."
+)
+
 st.warning(
-    "Bu araç ürünlerin gerçek bozulmasını veya güvenliğini doğrulamaz. "
-    "STT/TETT, etiket ve saklama koşullarını ayrıca kontrol et; şüpheli gıdayı tüketme."
-)
-st.caption("Satır biçimi: ürün | YYYY-AA-GG | adet | STT/TETT")
-
-iki_gun = (date.today() + timedelta(days=2)).isoformat()
-alti_gun = (date.today() + timedelta(days=6)).isoformat()
-orneklik = (
-    f"muz | {iki_gun} | 2 | TETT\n"
-    f"yoğurt | {iki_gun} | 1 | STT\n"
-    f"kaymak | {iki_gun} | 1 | STT\n"
-    f"çilek | {alti_gun} | 2 | TETT"
+    "Bu sistem gerçek bozulmayı veya gıda güvenliğini "
+    "kesin olarak belirlemez. Tarih ve saklama koşullarını "
+    "kontrol edin."
 )
 
-metin = st.text_area("Alışveriş listen", value=orneklik, height=175)
-saglayici = st.selectbox("Tarif oluşturma yöntemi", ["Çevrimdışı", "Gemini", "OpenRouter"])
+st.caption(
+    "Örnek biçim: ürün | YYYY-AA-GG | adet | STT/TETT"
+)
+
+near = (date.today() + timedelta(days=2)).isoformat()
+later = (date.today() + timedelta(days=6)).isoformat()
+
+example = (
+    f"muz | {near} | 2 | TETT\n"
+    f"yoğurt | {near} | 1 | STT\n"
+    f"domates | {later} | 3 | TETT\n"
+    f"yumurta | {later} | 6 | STT"
+)
+
+text = st.text_area(
+    "Alışveriş listen",
+    value=example,
+    height=175
+)
+
+provider = st.selectbox(
+    "Tarif seçici",
+    ["Çevrimdışı", "Gemini", "OpenRouter"]
+)
 
 if st.button("🔍 Analiz et", type="primary"):
+
     try:
-        veri = analyze(metin)
-    except ValueError as hata:
-        st.error(str(hata))
+        data = analyze(text)
+
+    except ValueError as e:
+        st.error(str(e))
         st.stop()
 
-    for uyari in veri["warnings"]:
-        st.info(uyari)
+    for warn in data["warnings"]:
+        st.info(warn)
 
-    if not veri["items"]:
-        st.error("Geçerli ürün bulunamadı.")
+    if not data["items"]:
+        st.error("Tanınan ürün bulunamadı.")
         st.stop()
 
     st.subheader("📊 Ürün durumu")
-    for kayit in veri["items"]:
-        urun = kayit["product"]
+
+    for item in data["items"]:
+        product = item["product"]
+
         with st.container(border=True):
-            st.markdown(f"**{urun.name.title()}** × {urun.quantity}")
-            st.write(f"**Durum:** {kayit['status']}")
-            if kayit["days"] is not None:
-                st.write(f"Etiket tarihine kalan gün: {kayit['days']}")
-            st.caption(kayit["advice"])
+            st.markdown(
+                f"**{product.name.title()}** × {product.quantity}"
+            )
+
+            st.write(f"**Durum:** {item['status']}")
+
+            if item["days"] is not None:
+                st.write(
+                    f"Etiket tarihine kalan gün: {item['days']}"
+                )
+
+            st.caption(item["advice"])
 
     st.subheader("🍳 Tarif önerileri")
-    if saglayici == "Gemini":
-        try:
-            with st.spinner("Gemini yeni tarifler oluşturuyor..."):
-                tarifler, giris, cikis = yeni_tarif_uret(veri["items"])
-            st.success("Gemini hazır listeden seçmeden yeni tarifler oluşturdu.")
-            st.caption(f"Token kullanımı: {giris} giriş, {cikis} çıkış")
-            for sira, tarif in enumerate(tarifler, start=1):
-                with st.expander(f"🍽️ {sira}. {tarif['name']}", expanded=sira == 1):
-                    st.write("**Malzemeler:** " + ", ".join(tarif["ingredients"]))
-                    for numara, adim in enumerate(tarif["steps"], start=1):
-                        st.write(f"{numara}. {adim}")
-        except Exception as hata:
-            st.error("Gemini tarif oluşturamadı. Secrets, model erişimi veya malzeme doğrulamasını kontrol et.")
-            st.caption(f"Hata türü: {type(hata).__name__}")
+
+    recipes = data["recipes"]
+
+    if not recipes:
+        st.info(
+            "Tarih bilgisi uygun olan ürünlerle "
+            "eşleşen tarif yok."
+        )
 
     else:
-        tarifler = veri["recipes"]
-        if not tarifler:
-            st.info("Hazır listede bu malzemelere uyan tarif yok. Gemini ile yeni tarif deneyebilirsin.")
-        else:
-            if saglayici == "OpenRouter":
-                try:
-                    secim, giris, cikis = model_recipe("OpenRouter", tarifler, veri["sources"])
-                    tarifler = [secim] + [t for t in tarifler if t["id"] != secim["id"]]
-                    st.caption(f"OpenRouter hazır tarifleri sıraladı. Token: {giris} / {cikis}")
-                except Exception as hata:
-                    st.warning("OpenRouter kullanılamadı. Çevrimdışı tarifler gösteriliyor.")
-                    st.caption(f"Hata türü: {type(hata).__name__}")
-            for sira, tarif in enumerate(tarifler, start=1):
-                with st.expander(f"🍽️ {tarif['name']}", expanded=sira == 1):
-                    st.write("**Malzemeler:** " + ", ".join(tarif["ingredients"]))
-                    st.write(tarif["steps"])
+        chosen = recipes[0]
+
+        if provider != "Çevrimdışı":
+
+            try:
+                chosen, input_tokens, output_tokens = model_recipe(
+                    provider,
+                    recipes,
+                    data["sources"]
+                )
+
+                st.success("Yapay zekâ bir tarif seçti.")
+
+                st.caption(
+                    f"Token kullanımı: {input_tokens} giriş, "
+                    f"{output_tokens} çıkış"
+                )
+
+            except Exception:
+                st.warning(
+                    "Model kullanılamadı. "
+                    "Çevrimdışı öneri gösteriliyor."
+                )
+
+        st.markdown(f"**{chosen['name']}**")
+
+        st.write(
+            "Malzemeler: " +
+            ", ".join(chosen["ingredients"])
+        )
+
+        st.write(chosen["steps"])
+
+        if len(recipes) > 1:
+            st.write(
+                "Diğer tarifler: " +
+                ", ".join(
+                    r["name"]
+                    for r in recipes
+                    if r["id"] != chosen["id"]
+                )
+            )
 
     st.subheader("📚 Kaynaklar")
-    for kaynak in veri["sources"]:
-        st.markdown(f"[{kaynak['title']}]({kaynak['url']})")
-        st.caption(kaynak["summary"])
-    st.caption("Bu bağlantılar genel saklama kaynaklarıdır. Gemini'nin her tarifinin doğrulanmış kaynağı değildir.")
+
+    for source in data["sources"]:
+        st.markdown(
+            f"[{source['title']}]({source['url']})"
+        )
+
+        st.caption(source["summary"])
+
 
 with st.expander("💰 API maliyeti örneği"):
-    giris_fiyati = st.number_input("Girdi USD / 1 milyon token", min_value=0.0, value=0.0, step=0.1)
-    cikis_fiyati = st.number_input("Çıktı USD / 1 milyon token", min_value=0.0, value=0.0, step=0.1)
-    tek_istek = calculate_cost(500, 100, giris_fiyati, cikis_fiyati)
-    st.write(f"Bir örnek istek: ${tek_istek:.6f}")
-    st.write(f"1000 kullanıcı × ayda 4 istek: ${tek_istek * 4000:.4f}")
-    st.caption("Örnek hesap; gerçek ücret model tarifesine ve token sayısına bağlıdır.")
+
+    in_rate = st.number_input(
+        "Girdi USD / 1 milyon token",
+        min_value=0.0,
+        value=0.0,
+        step=0.1
+    )
+
+    out_rate = st.number_input(
+        "Çıktı USD / 1 milyon token",
+        min_value=0.0,
+        value=0.0,
+        step=0.1
+    )
+
+    one = calculate_cost(
+        500, 100, in_rate, out_rate
+    )
+
+    st.write(f"Bir istek: ${one:.6f}")
+
+    st.write(
+        f"1000 kullanıcı × ayda 4 istek: ${one * 4000:.4f}"
+    )
