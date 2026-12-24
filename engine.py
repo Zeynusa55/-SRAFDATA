@@ -80,13 +80,13 @@ GIDA_KATALOGU = {
     ceviz|fındık|badem|fıstık|kaju|kestane|çekirdek|
     domates salçası|salça|ketçap|hardal|mayonez|sirke|
     çikolata|kakao|bisküvi|şeker|tuz|karabiber|tarçın|kimyon|
-    mantı|erişte|hamur|lavaş|yufka|simit|poğaça|tortilla
+    mantı|erişte|hamur|lavaş|yufka|simit|poğaça|tortilla|su|tavuk kanat|kuzu pirzola|kuzu kuşleme|kuzu şiş|haydari|havuç tarator|rus salatası|çerez|meyve tabağı|enerji içeceği|pasta|sos|bira|alkollü içecek
     """.split("|") if isim.strip()
 }
 
 
-def known_name(text):
-    """Tam ürün adı eşleşmesi. Şüpheli komut / gıda dışı girdileri reddeder."""
+def known_name(text, approved_names=None):
+    """Tam adla eşleşme; elle onaylanan gıda yalnızca ilgili oturumda geçerlidir."""
     text = text.strip().casefold()
 
     # Metakarakterler veya SQL/HTML komut parçaları içeren tüm satırı reddet.
@@ -104,6 +104,15 @@ def known_name(text):
     if not re.fullmatch(r"[a-zçğıöşü ]{2,60}", text):
         return None
 
+    # Hizmet/temizlik kalemleri yanlışlıkla gıda olarak işaretlenirse de engelle.
+    NONFOOD_NAMES = {
+        "kuver", "maytap", "servis ücreti", "bahşiş", "şampuan",
+        "deterjan", "sabun", "peçete", "pil", "tuvalet kağıdı",
+        "çamaşır suyu", "dezenfektan",
+    }
+    if text in NONFOOD_NAMES:
+        return None
+
     # Eşleşme mutlaka ürün adının tamamı ile yapılır.
     for canonical, variations in ALIASES.items():
         if text == canonical or text in variations:
@@ -113,10 +122,15 @@ def known_name(text):
     if text in GIDA_KATALOGU:
         return text
 
+    # Kullanıcının fiş üzerinden özellikle onayladığı yeni ürünler.
+    # Asla global katalogu değiştirme; bu liste oturuma özgü kalmalıdır.
+    if approved_names and text in approved_names:
+        return text
+
     # Bilinmeyen girdiyi otomatik gıda sayma.
     return None
 
-def parse_products(text):
+def parse_products(text, approved_names=None):
     if len(text) > 2500 or len(text.splitlines()) > 30:
         raise ValueError("En fazla 2500 karakter ve 30 satır girilebilir.")
     products, warnings = [], []
@@ -128,7 +142,7 @@ def parse_products(text):
             warnings.append("Talimat içeren şüpheli satır atlandı.")
             continue
         parts = [p.strip() for p in row.split("|")]
-        name = known_name(parts[0])
+        name = known_name(parts[0], approved_names=approved_names)
         if not name:
             warnings.append("Tanınmayan ürün atlandı: " + parts[0][:35])
             continue
@@ -158,8 +172,8 @@ def classify(p, today=None):
     return "Tarih var", days, "Etiket tarihi geçmemiş; saklama koşullarını yine kontrol edin."
 
 
-def analyze(text, today=None):
-    products, warnings = parse_products(text)
+def analyze(text, today=None, approved_names=None):
+    products, warnings = parse_products(text, approved_names=approved_names)
     assessments = []
     usable = set()
     for p in products:
