@@ -15,6 +15,7 @@ import streamlit as st
 from engine import analyze, calculate_cost
 from gemini_tarif import yeni_tarif_uret
 from openrouter_tarif import openrouter_tarif_uret
+from rag_retrieval import ilgili_kaynaklar
 
 
 # Anahtarlar yalnızca sunucu tarafında okunur. GitHub'a eklemeyin.
@@ -309,7 +310,8 @@ elif page == "Radar":
                     st.error(
                         f"{method} tarif oluşturamadı. Secrets, model erişimi veya "
                         f"ücretsiz model kullanım sınırını kontrol et. "
-                        f"Hata türü: {type(exc).__name__}: {exc}")
+                        f"Hata türü: {type(exc).__name__}: {exc}"
+                    )
             for j, recipe in enumerate(st.session_state.get("generated_recipes", []), 1):
                 with st.expander(f"🍽️ {j}. {recipe['name']}", expanded=j == 1):
                     st.write("**Malzemeler:** " + ", ".join(recipe["ingredients"]))
@@ -327,11 +329,16 @@ elif page == "Radar":
                     st.write("**Malzemeler:** " + ", ".join(recipe["ingredients"]))
                     st.write(recipe["steps"])
 
-        with st.expander("📚 Kaynaklar ve güvenlik notu"):
-            for src in today_data["sources"]:
-                st.markdown(f"[{src['title']}]({src['url']})")
-                st.caption(src["summary"])
-            st.warning("Tarihi geçmemiş ürün bile yanlış saklanmışsa güvenli değildir. Gıdayı şüpheli bulursan tüketme.")
+        with st.expander("📚 RAG kaynakları ve güvenlik notu"):
+            st.caption("Türkçe kaynak derleminden ilgili parçalar ürün adına göre seçilir. Bu anlık internet araması değildir.")
+            rag_kaynaklari = ilgili_kaynaklar(today_data["items"])
+            if not rag_kaynaklari:
+                st.info("Bu ürünler için derlemde eşleşen kaynak bulunamadı.")
+            for src in rag_kaynaklari:
+                st.markdown(f"**[{src['id']}] {src['title']}**")
+                st.write(src["text"])
+                st.markdown(f"[Kaynağın orijinal sayfası]({src['url']})")
+            st.warning("Bu kaynaklar genel bilgi verir. STT, saklama geçmişi ve gerçek ürün durumu bilinmeden güvenli tüketim onayı verilmez.")
     else:
         st.info("Henüz analiz edilecek ürün yok. Fiş sekmesinden ürün ekle.")
 
