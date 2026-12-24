@@ -113,7 +113,10 @@ def fisten_urunleri_oku(raw: bytes, *, api_key: str | None = None, model: str | 
 
     jpeg = goruntu_hazirla(raw)
     prompt = (
-        "Bir MARKET FİŞİNDEKİ SATIŞ ÜRÜNLERİNİ incele ve gıda ile gıda dışını ayır. "
+        "Bir MARKET veya RESTORAN FİŞİNDEKİ ürünleri incele, gıda/içecekleri gıda dışından ayır. "
+        "Yemek adları (tavuk kanat, kuzu pirzola, haydari, havuç tarator, salata, çerez), "
+        "hazır yemekler ve içecekler de items listesine girsin. Kuver, servis ücreti, "
+        "maytap, bahşiş, ödeme ve gıda dışı kalemler excluded_nonfood içinde olsun. "
         "YENİLEBİLEN veya İÇİLEBİLEN ürünler (süt, ekmek, yoğurt, meyve, sebze, su vb.) "
         "yalnızca items listesine girsin. Deterjan, sabun, şampuan, peçete, pil gibi gıda dışı "
         "ürünleri yalnızca excluded_nonfood listesine kısa adlarıyla koy. "
