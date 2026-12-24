@@ -1,59 +1,47 @@
-# Kullanım Senaryosu - Gıda İsrafı Radarı
+# Kullanım Senaryosu — Gıda İsrafı Radarı (24.12.2026)
 
-## 1. Hedef kullanıcı ve ihtiyaç
+## Amaç ve hedef kullanıcı
 
-Küçük ev, öğrenci evi veya aile mutfağında alışveriş yapan kişi; dolaptaki gıda ürünlerinin etiket tarihlerini düzenli takip etmekte zorlanabilir. Ürünlerin öncelik sırasını görmeyi ve evdeki malzemeleri değerlendiren basit tarifler almayı ister.
+Ev/öğrenci mutfağında yiyecek ve içeceklerin etiket tarihlerini görmek, öncelikli değerlendirilecek ürünleri listelemek ve eldeki malzemelerden tarif fikirleri almak. Uygulama, **gerçek bozulmayı ölçmeyen** eğitim amaçlı bir prototiptir.
 
-## 2. Amaç ve sistem sınırı
+## Temel senaryo A — elle ürün listesi
 
-Bu uygulama **ürünün ne zaman bozulacağını hesaplamaz**; kullanıcının yazdığı STT/TETT tarihine göre kaç gün kaldığını hesaplar. Ürün fiziksel güvenliğini, soğuk zincir durumunu veya bozulma belirtilerini değerlendirmez. Karar kullanıcıya aittir.
+1. Kullanıcı **Fiş → Elle yaz** menüsünden `ürün | YYYY-AA-GG | adet | STT/TETT` girer.
+2. `engine.py`, Pydantic ile ad, tarih ve adet koşullarını denetler.
+3. Kullanıcı **Listeyi radarda görmek için kaydet** butonuna basar.
+4. **Radar** sekmesinde ürünler tarih yaklaşımı ve 0–7 gün kaydırıcısıyla görünür.
+5. Hazır tarif veya Gemini/OpenRouter seçilir; üretilen tarifler görüntülenir.
+6. RAG kaynaklarının kimlikleri, özetleri ve bağlantıları görünür. Kullanıcı güvenlik kararını kendisi verir.
 
-## 3. Girdiler
+## Temel senaryo B — fotoğraftan fiş okuma
 
-- Türkçe metin: `ürün | YYYY-AA-GG | adet | STT/TETT`.
-- İsteğe bağlı ürün miktarı ve tarih türü.
-- Radar için 0-7 gün ileri bakış kaydırıcısı.
-- Tarif için çevrimdışı veya Gemini seçimi.
-- API maliyet hesabı için birim token fiyatları kullanıcı tarafından girilir.
+1. **Fiş → Fotoğraftan fiş okut** seçilir, JPG/PNG yüklenir.
+2. Kişisel bilgiler kapatılmış fiş, düğmeye basıldığında Gemini'ye gönderilir.
+3. Gemini ürün adları/adetlerini ve gıda dışı/hizmet kalemlerini ayırmayı dener.
+4. Katalogda olmayan fakat gıda olarak önerilen ürünler (ör. haydari, kuzu pirzola) kullanıcıya ayrıca sorulur; **seçilmeden eklenmez**.
+5. Kullanıcı OCR sonucunu düzeltir; fişte yazmayan STT/TETT alanlarını bilinmeyen olarak bırakır.
+6. **Kontrol ettim, listeye aktar** butonuyla aktarır; Radar'da kontrol eder.
 
-## 4. Örnek akış
+## Kabul ölçütleri ve kanıtlar
 
-1. Kullanıcı **Fiş** sayfasına girer ve elindeki ürünleri satır satır yazar.
-2. Sistem `engine.py` ile ad, miktar ve tarih biçimini kontrol eder. Tanınmayan/şüpheli satırlarda uyarı oluşturur.
-3. **Radar** alanı kalan gün sayısını ve ürün önceliklerini gösterir.
-4. Tarihi geçmiş STT ürünleri tarif için seçilmez. STT/TETT farkları kullanıcının kararına yardımcı olacak uyarılarla açıklanır.
-5. **Gemini** seçilirse güvenlik/tarih filtresinden geçen malzeme adları tarif üretmek üzere sağlayıcıya gönderilir.
-6. Gemini çıktısı `gemini_tarif.py` içinde Pydantic şeması ve malzeme listesi filtresinden geçirilir.
-7. **Etki** alanında liste sayıları ve örnek token maliyeti görülür. Bu alan gerçek gıda/CO₂ tasarrufu iddiası taşımaz.
+| Ölçüt | Kanıt / son durum |
+|---|---|
+| Tarih türü ve tarih biçimi denetimi | `engine.py` + E01–E06 |
+| Hazır tarif eşleştirme | E12–E15 |
+| Gıda dışı/şüpheli metin kısıtları | E23–E30, 8/8 sentetik test |
+| OCR ürünü ve gıda dışı ayrımı | `fis_ocr.py` + manuel restoran fişi testi; tam sayısal doğruluk ölçülmedi |
+| Kullanıcı onayı | `app.py` içinde `approved_receipt_foods` oturum yönetimi |
+| Kaynak getirme ve arayüz | `rag_retrieval.py` + `data/gida_kaynaklari.json` + `tests/test_rag.py` |
+| İkinci sağlayıcı | Gemini ve OpenRouter canlı tarif ekranları görüldü |
 
-## 5. Kabul senaryoları
+## Hata ve geri dönüş
 
-| Senaryo | Beklenen davranış | Otomatik değerlendirme |
-|---|---|---|
-| STT yarın | Yakın tarih uyarısı | E02 |
-| STT geçmiş | Tarihi geçmiş; hazır tariften çıkar | E05 / E18 |
-| TETT geçmiş | Kalite tarihi geçti; güvenlik otomatik onaylanmaz | E06 |
-| Yeni tanımlı gıda | Katalogda varsa kabul edilir | E07-E09 |
-| Malzeme eşleşmesi | Hazır tarif eşleşir | E12-E15 |
-| Gıda olmayan yer adı | Reddedilir/atlanır | E29 |
-| SQL ifadeli ürün adı | Reddedilir/atlanır | E30 |
-| Model üretimi | Geçerli JSON ve listeyle sınırlı malzeme | Ayrı insan/LLM eval **henüz yok** |
+- Görsel bulanıksa veya API yoksa anlaşılır hata gösterilir; kullanıcı elle girebilir.
+- Ürün tarihi yoksa **bozulma tahmini yapılmaz**; tarih alanı boş kalır.
+- STT'si geçmiş ürünlerin tarif eşleştirmesi kural gereği engellenir, fakat gün hesabı gerçek gıda güvenliği garantisi değildir.
+- LLM'in gıda dışı kalemi gıda sanması veya gerçek gıdayı elemesi mümkün; **insan kontrolü şarttır**.
+- Harcanan token, örnek fiyatlardan hesaplanan maliyet ve model erişimi kullanıcıya açıklanır.
 
-## 6. Başarısızlık ve geri dönüş
+## Veri, mahremiyet ve insan denetimi
 
-- Tanınmayan ürün: Uyarı gösterilir; kullanıcı adını düzeltebilir.
-- Tarih/adet yanlış: Satır atlanabilir; düzeltme kullanıcıdan istenir.
-- Gemini anahtarı, model veya kota yok: Hata mesajı gösterilir; çevrimdışı tarifler kullanılabilir.
-- Sağlık/gıda güvenliği şüphesi: Tüketmeme ve güvenilir kaynağa başvurma uyarısı verilir.
-
-## 7. Veri kaynakları ve etik
-
-Test vakaları **sentetik** oluşturulmuştur. FoodSafety.gov kaynaklarına ürün anahtar sözcükleriyle bağlantı verilir; **tam RAG veya kaynak doğrulamalı yanıt sistemi değildir**. Gerçek fiş görseli OCR ile işlenmez. Gerçek fiş kullanılıyorsa kişisel bilgi alanları çıkarılmalı; KVKK, saklama ve sağlayıcı aktarımı açıkça ele alınmalıdır.
-
-## 8. İnsan onayı ve risk
-
-Uygulama "yemek güvenlidir" kararı vermez. Kullanıcı ambalaj, saklama koşulları, koku, görünüm ve güvenilir gıda güvenliği kaynaklarını değerlendirir. Şüphede tüketmemek tercih edilir. Tarih filtreleri gerçek güvenliği garanti etmez.
-
-## 9. Geliştirme planı
-
-Gerçek/anonim kullanıcı verisi, tutarlı insan etiketleri, kaynak getirme (RAG veya araç kullanımı), ürün kapsamı, Gemini tariflerinin insan değerlendirmesi, ayrıntılı izleme ve kullanıcı testleri ile genişletilecektir.
+Fiş fotoğrafı üçüncü taraf Gemini API'sine gönderilir; istemeden önce kişisel alanlar kapatılmalıdır. Görüntünün kalıcı uygulama dosyasına kaydedilmediği kod düzeninde, sağlayıcının kendi veri işleme ilkeleri yine geçerlidir. Karar otomatik olarak 'ye/at/dondur' biçiminde verilmez; son onay kullanıcıdadır.
