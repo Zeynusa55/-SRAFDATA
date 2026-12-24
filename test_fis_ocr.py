@@ -85,3 +85,35 @@ def test_goruntu_istegi_mock(monkeypatch):
     assert result.items[0].name == "süt"
     assert len(sent["payload"]["contents"][0]["parts"]) == 2
     assert "gemini-test" in sent["model_url"]
+
+
+def test_karisik_fis_sadece_gida_kabul_edilir():
+    """Model şampuanı yanlışlıkla gıda listesine yazsa bile katalog reddeder."""
+    result = FisSonucu.model_validate({
+        "items": [
+            {"name": "süt", "quantity": 2},
+            {"name": "muz", "quantity": 3},
+            {"name": "şampuan", "quantity": 1},
+            {"name": "deterjan", "quantity": 1},
+        ],
+        "excluded_nonfood": ["şampuan", "deterjan"]
+    })
+    text, unknown = listeye_cevir(result)
+    assert "süt | | 2 | BELİRSİZ" in text
+    assert "muz | | 3 | BELİRSİZ" in text
+    assert "şampuan" not in text and "deterjan" not in text
+    assert set(unknown) == {"şampuan", "deterjan"}
+    assert result.excluded_nonfood == ["şampuan", "deterjan"]
+
+
+def test_gida_disi_alani_odeme_numarasini_gostermez():
+    result = FisSonucu.model_validate({
+        "items": [],
+        "excluded_nonfood": ["şampuan", "KART 12345678", "şampuan"]
+    })
+    assert result.excluded_nonfood == ["şampuan"]
+
+
+def test_eski_model_yaniti_geriye_uyumlu():
+    result = json_oku('{"items":[{"name":"çilek","quantity":1}]}')
+    assert result.excluded_nonfood == []
