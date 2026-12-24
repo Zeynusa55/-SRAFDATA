@@ -12,7 +12,7 @@ from datetime import date, timedelta
 
 import streamlit as st
 
-from engine import analyze, calculate_cost, parse_products
+from engine import analyze, calculate_cost, parse_products, known_name
 from fis_ocr import fisten_urunleri_oku, listeye_cevir
 from gemini_tarif import yeni_tarif_uret
 from openrouter_tarif import openrouter_tarif_uret
@@ -120,10 +120,41 @@ h1, h2, h3, p, label, small, span { color: #f8f2ff; }
 .mini-meta { color:#bca9df; font-size:.83rem; }
 .product-mini { color:#fff3ff; font-weight:800; }
 .info-panel { padding: 11px 14px; background:#2a194a; border-radius:14px; color:#cdbde5; font-size:.9rem; }
+
+/* OCR uyarıları her cihazda aynı okunabilir koyu zeminle gösterilir. */
+.ocr-notice {
+  background: #22304d; border: 1px solid #557298; border-left: 4px solid #69d5ef;
+  color: #fff8ff !important; padding: 13px 14px; margin: 10px 0;
+  border-radius: 12px; line-height: 1.55; font-size: .94rem;
+  overflow-wrap: anywhere; word-break: normal;
+}
+.ocr-notice--warn {
+  background: #33261b; border-color: #927048; border-left-color: #ffbd65;
+}
+.ocr-notice--warn, .ocr-notice--info {color: #fff8ff !important;}
+@media (max-width: 640px) {
+  .ocr-notice {font-size: .96rem; padding: 14px 13px; line-height: 1.65;}
+}
+
 hr {border-color:#4a3470 !important;}
 </style>
 """
 st.markdown(THEME, unsafe_allow_html=True)
+
+
+def ocr_notice(message: str, *, warning: bool = False):
+    """OCR bilgilendirmelerini mobilde erişilebilir koyu kutuda göster."""
+    kind = "ocr-notice--warn" if warning else "ocr-notice--info"
+    st.markdown(
+        f'<div class="ocr-notice {kind}" role="status">{html.escape(message)}</div>',
+        unsafe_allow_html=True,
+    )
+
+
+def approved_food_names() -> set[str]:
+    # Her kullanıcı/oturum için ayrı; global sözlüğü değiştirme.
+    return set(st.session_state.get("approved_receipt_foods", []))
+
 
 ICONS = {
     "tavuk": "🍗", "çilek": "🍓", "süt": "🥛", "yoğurt": "🥣",
@@ -154,11 +185,13 @@ if "grocery_text" not in st.session_state:
     st.session_state.grocery_text = sample_list()
 if "grocery_editor" not in st.session_state:
     st.session_state.grocery_editor = st.session_state.grocery_text
+if "approved_receipt_foods" not in st.session_state:
+    st.session_state.approved_receipt_foods = []
 
 
 def get_data(on_date):
     try:
-        return analyze(st.session_state.grocery_text, today=on_date)
+        return analyze(st.session_state.grocery_text, today=on_date, approved_names=approved_food_names())
     except (ValueError, TypeError) as exc:
         st.error(f"Liste okunamadı: {exc}")
         return {"items": [], "recipes": [], "sources": [], "warnings": []}
@@ -222,7 +255,7 @@ if page == "Fiş":
     giris_turu = st.radio("Ürün girişi", ["Elle yaz", "Fotoğraftan fiş okut"], horizontal=True)
 
     if giris_turu == "Fotoğraftan fiş okut":
-        st.info(
+        ocr_notice(
             "Fotoğraf yalnızca 'Fişi oku' butonuna bastığında Gemini'ye gönderilir. "
             "Fiş üzerindeki kart numarası, telefon ve diğer kişisel bilgileri mümkünse kapat. "
             "Görüntü uygulamanın dosyalarına kaydedilmez, ancak Gemini sağlayıcısı tarafından işlenir."
@@ -237,6 +270,7 @@ if page == "Fiş":
                 st.session_state.pop("receipt_review", None)
                 st.session_state.pop("receipt_unknown", None)
                 st.session_state.pop("receipt_nonfood", None)
+                st.session_state.pop("receipt_unknown_quantities", None)
             st.image(foto, caption="Okutulacak fiş (yalnızca bu oturumda)", width=270)
             if st.button("📸 Fişi Gemini ile oku", type="primary"):
                 try:
@@ -246,33 +280,67 @@ if page == "Fiş":
                     st.session_state["receipt_review"] = satirlar
                     st.session_state["receipt_unknown"] = bilinmeyen
                     st.session_state["receipt_nonfood"] = sonuc.excluded_nonfood
+                    st.session_state["receipt_unknown_quantities"] = {u.name: u.quantity for u in sonuc.items if u.name in bilinmeyen}
                     if not satirlar:
-                        st.warning("Tanınan gıda bulunamadı. Fotoğrafı veya ürün adlarını kontrol et.")
+                        ocr_notice(
+                            "Katalogdaki gıdalarla eşleşme yok. Okunan ürünleri aşağıda inceleyip "
+                            "gerçekten gıda olanları ayrıca onaylayabilirsin.", warning=True
+                        )
                 except ValueError as exc:
                     st.error(str(exc))
                 except Exception as exc:
                     st.error(f"Fiş okunamadı ({type(exc).__name__}). API veya ağ bağlantısını kontrol et.")
 
             if st.session_state.get("receipt_nonfood"):
-                st.info(
-                    "Fişte okunan gıda dışı ürünler (radara aktarılmayacak): "
+                ocr_notice(
+                    "Gıda dışı veya hizmet kalemleri (radara aktarılmaz): "
                     + ", ".join(st.session_state["receipt_nonfood"])
                 )
-            if st.session_state.get("receipt_unknown"):
-                st.warning(
-                    "Katalogda bulunamadığı için otomatik aktarılmayacak ürünler: "
-                    + ", ".join(st.session_state["receipt_unknown"])
-                    + ". Gerekirse ürünleri elle düzelt."
+
+            pending = st.session_state.get("receipt_unknown", [])
+            if pending:
+                ocr_notice(
+                    "Gemini gıda/içecek olarak okudu fakat kataloğun tanımadığı ürünler: "
+                    + ", ".join(pending)
+                    + ". Gerçekten gıda olanları aşağıdan sen onaylayabilirsin.", warning=True
                 )
+                # Sadece modelin gıda olarak sınıflandırdığı, kataloğun tanımadığı adaylar.
+                # Modelin gıda dışı kabul ettikleri burada seçenek olmaz.
+                key = "approve_" + hashlib.sha1("\n".join(pending).encode("utf-8")).hexdigest()[:10]
+                selected = st.multiselect(
+                    "Radara eklemek istediğin gerçek gıda/içecekleri seç",
+                    options=pending, default=[], key=key,
+                    help="Ürünü gözle kontrol et. Kuver, maytap ve hizmet kalemlerini onaylama."
+                )
+                if st.button("✅ Seçtiğim gıdaları onayla", disabled=not selected):
+                    allowed = approved_food_names()
+                    existing = st.session_state.get("receipt_review", "").splitlines()
+                    quantities = st.session_state.get("receipt_unknown_quantities", {})
+                    for name in selected:
+                        # Şüpheli metin ve komut parçalarını asla katalog onayı ile aşma.
+                        if known_name(name, approved_names={name}) != name:
+                            continue
+                        allowed.add(name)
+                        qty = quantities.get(name, 1)
+                        new_line = f"{name} | | {qty} | BELİRSİZ"
+                        if new_line not in existing:
+                            existing.append(new_line)
+                    st.session_state["approved_receipt_foods"] = sorted(allowed)
+                    st.session_state["receipt_review"] = "\n".join(existing)
+                    st.session_state["receipt_unknown"] = [x for x in pending if x not in allowed]
+                    st.rerun()
+
             if "receipt_review" in st.session_state and st.session_state["receipt_review"].strip():
                 st.text_area(
                     "Gemini'nin okuduğu ürünler: kontrol et, gerekiyorsa tarihleri ve miktarları düzelt",
                     key="receipt_review", height=175,
                 )
-                st.caption("Fişte ürünlerin STT/TETT tarihleri genellikle bulunmaz; tarihler boş bırakıldı.")
+                st.caption("Fişte genellikle STT/TETT yoktur. Tarih boş kalır; restoran yemeklerinin güvenli saklama süresi fişten hesaplanamaz.")
                 if st.button("✅ Kontrol ettim, listeye aktar"):
                     try:
-                        urunler, uyarilar = parse_products(st.session_state["receipt_review"])
+                        urunler, uyarilar = parse_products(
+                            st.session_state["receipt_review"], approved_names=approved_food_names()
+                        )
                         if not urunler or uyarilar:
                             st.error("Liste aktarılamadı. Tanınmayan veya hatalı satırları düzelt: "
                                      + "; ".join(uyarilar))
@@ -286,7 +354,9 @@ if page == "Fiş":
     st.text_area("Ürünleri buraya yaz / düzenle", height=240, key="grocery_editor")
     if st.button("Listeyi radarda görmek için kaydet", type="primary"):
         try:
-            _, uyarilar = parse_products(st.session_state["grocery_editor"])
+            _, uyarilar = parse_products(
+                st.session_state["grocery_editor"], approved_names=approved_food_names()
+            )
             st.session_state["grocery_text"] = st.session_state["grocery_editor"]
             if uyarilar:
                 st.warning("Bazı ürünler tanınmadı: " + "; ".join(uyarilar))
