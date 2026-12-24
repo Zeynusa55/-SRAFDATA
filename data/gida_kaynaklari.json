@@ -1,0 +1,74 @@
+[
+  {
+    "id": "TR-STT",
+    "title": "Tarım ve Orman Bakanlığı | Son tüketim tarihi (STT)",
+    "url": "https://guvenilirgida.tarimorman.gov.tr/Haber/Detay/17236",
+    "products": [],
+    "keywords": ["stt", "son tüketim tarihi", "tarih geçti", "tarih", "etiket", "bozulma"],
+    "text": "Son tüketim tarihi (STT), kolay bozulan ve sağlık riski oluşturabilen gıdalar için kullanılır. STT'si geçmiş bir ürünü tarifte kullanmayın. Etiketteki saklama koşullarına uyulması da gerekir."
+  },
+  {
+    "id": "TR-TETT",
+    "title": "Tarım ve Orman Bakanlığı | TETT ve STT farkı",
+    "url": "https://guvenilirgida.tarimorman.gov.tr/Haber/Detay/17236",
+    "products": [],
+    "keywords": ["tett", "tavsiye edilen tüketim", "kalite", "etiket", "tarih"],
+    "text": "Tavsiye edilen tüketim tarihi (TETT), uygun koşullarda saklanan bir ürünün kalite özellikleriyle ilgilidir. TETT'nin geçmesi tek başına ürünün tehlikeli olduğunu göstermez; ancak güvenli olduğunu da garanti etmez. Ambalaj ve saklama geçmişi kontrol edilmelidir."
+  },
+  {
+    "id": "US-COLD",
+    "title": "FoodSafety.gov | Soğuk saklama koşulları",
+    "url": "https://www.foodsafety.gov/keep-food-safe/4-steps-to-food-safety",
+    "products": ["süt", "yoğurt", "kaymak", "peynir", "tavuk", "kıyma", "et", "yumurta", "balık"],
+    "keywords": ["buzdolabı", "süt", "yoğurt", "kaymak", "saklama", "soğuk", "dolap", "tavuk"],
+    "text": "Kolay bozulan gıdaları uygun koşullarda soğukta tutun. FoodSafety.gov buzdolabı için 4°C veya altını önerir. Kolay bozulan yiyecekleri oda sıcaklığında uzun süre bırakmayın; 2 saat kuralını gözetin."
+  },
+  {
+    "id": "US-FREEZE",
+    "title": "FoodSafety.gov | Dondurma ve çözündürme",
+    "url": "https://www.foodsafety.gov/keep-food-safe/4-steps-to-food-safety",
+    "products": ["tavuk", "kıyma", "et", "balık", "sebze", "brokoli"],
+    "keywords": ["dondur", "dondurma", "çözündür", "dondurucu", "et", "tavuk"],
+    "text": "Dondurma zararlı mikroorganizmaların tamamını öldürmez. Et ve tavuğu tezgâh üzerinde çözündürmek yerine buzdolabında çözündürün. Dondurmak daha önce güvenli olmayan yiyeceği güvenli yapmaz."
+  },
+  {
+    "id": "US-CHICKEN",
+    "title": "FoodSafety.gov | Tavuk için güvenli pişirme sıcaklığı",
+    "url": "https://www.foodsafety.gov/food-safety-charts/safe-minimum-internal-temperatures",
+    "products": ["tavuk", "hindi"],
+    "keywords": ["tavuk", "hindi", "pişir", "sıcaklık", "termometre"],
+    "text": "Çiğ tavuk ve diğer kümes hayvanlarında FoodSafety.gov, iç sıcaklığın en az 74°C olmasını önerir. Kontrol için gıda termometresi kullanın; yalnızca etin rengine bakarak güvenlik kararı vermeyin."
+  },
+  {
+    "id": "US-EGGS",
+    "title": "FoodSafety.gov | Yumurta ve yumurtalı yemekler",
+    "url": "https://www.foodsafety.gov/food-safety-charts/safe-minimum-internal-temperatures",
+    "products": ["yumurta"],
+    "keywords": ["yumurta", "pişir", "menemen", "sıcaklık"],
+    "text": "Yumurta akı ve sarısını iyice katılaşana kadar pişirin. Yumurtalı karışık yemekler için FoodSafety.gov en az 71°C iç sıcaklık önerir."
+  },
+  {
+    "id": "US-PRODUCE",
+    "title": "FoodSafety.gov | Meyve ve sebzeleri yıkama",
+    "url": "https://www.foodsafety.gov/keep-food-safe/4-steps-to-food-safety",
+    "products": ["muz", "çilek", "elma", "domates", "brokoli", "havuç", "patates", "mantar", "ıspanak", "salatalık", "limon", "portakal"],
+    "keywords": ["meyve", "sebze", "yıka", "çilek", "muz", "domates", "brokoli"],
+    "text": "Meyve ve sebzeleri, doğrama ve soymadan önce akan su altında yıkayın. Sabun veya çamaşır suyu kullanmayın. Çiğ et için kullanılan kesme tahtasını ayrı tutarak çapraz bulaşma riskini azaltın."
+  },
+  {
+    "id": "US-CROSS",
+    "title": "FoodSafety.gov | Çapraz bulaşmayı önleme",
+    "url": "https://www.foodsafety.gov/keep-food-safe/4-steps-to-food-safety",
+    "products": ["tavuk", "kıyma", "et", "balık", "yumurta"],
+    "keywords": ["hijyen", "çapraz", "çiğ", "kesme tahtası", "tavuk", "mutfak"],
+    "text": "Çiğ et ve tavuğu hazır yenebilen gıdalardan ayrı tutun. Çiğ ürüne temas eden kesme tahtası ve mutfak araçlarını sıcak sabunlu suyla temizleyin; çiğ tavuğu yıkamayın."
+  },
+  {
+    "id": "US-STORAGE",
+    "title": "FoodSafety.gov | Soğuk gıda saklama tablosu",
+    "url": "https://www.foodsafety.gov/food-safety-charts/cold-food-storage-charts",
+    "products": ["tavuk", "kıyma", "et", "yumurta"],
+    "keywords": ["saklama süresi", "buzdolabı", "dondurucu", "kıyma", "tavuk"],
+    "text": "FoodSafety.gov saklama tabloları gıda türüne göre buzdolabı ve dondurucu koşullarını ayrı verir. Ürünün ambalajı, açılmış olması ve saklama geçmişi önemlidir; tek bir sabit bozulma süresi her ürün için doğru değildir."
+  }
+]
