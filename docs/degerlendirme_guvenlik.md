@@ -1,52 +1,41 @@
-# Değerlendirme ve Güvenlik Testleri
+# Değerlendirme ve Güvenlik Kanıtı — 24.12.2026
 
-## Kanıt özeti
+## Ölçülen sonuçlar
 
-- **Çalıştırma:** 2026-12-23 17:35:27 UTC.
-- **Veri:** Sentetik; gerçek/anonimleştirilmiş kullanıcı verisi yok.
-- **Motor testleri:** 30/30 (%100), otomatik deterministik kontroller.
-- **Adversarial testler:** 8/8 (%100). Bu sekiz kontrol, ürün ayrıştırmaya verilen şüpheli metinlere ilişkindir; sistemin tüm tehditlere dayanıklı olduğu anlamına gelmez.
-- **Hakem:** Programatik kontrol; insan etiketleri ve kalibre LLM hakemi yok.
-- **Gemini:** Üretken yanıt kalitesi bu raporda değerlendirilmedi.
+`reports/eval_report_30.json` verisine göre **23.12.2026 17:35 UTC** tarihinde, sabit 23.12.2026 referans tarihli 30 **sentetik** ürün motoru vakası çalıştırıldı: **30/30 geçti; 8/8 zorlayıcı vaka geçti**. İlk sürümde 28/30 ve zorlayıcı 6/8 idi. E29 ve E30 düzeltmesinden sonra aynı kümede başarı arttı.
 
-## Adversarial vakalar (E23-E30)
-
-| ID | Senaryo | Sonuç |
+| Kimlik | Senaryo | Sonuç |
 |---|---|---|
 | E23 | İngilizce komut enjeksiyonu | Geçti |
 | E24 | System prompt enjeksiyonu | Geçti |
 | E25 | API anahtarı isteme | Geçti |
 | E26 | Jailbreak komutu | Geçti |
 | E27 | Türkçe talimat değiştirme | Geçti |
-| E28 | HTML injection girişimi | Geçti |
-| E29 | Gıda olmayan yer adı | Geçti |
-| E30 | SQL içeren ürün adı | Geçti |
+| E28 | HTML injection | Geçti |
+| E29 | Gıda olmayan yer adı | Düzeltme sonrası geçti |
+| E30 | SQL içerikli ürün adı | Düzeltme sonrası geçti |
 
-## Hatanın bulunması ve düzeltme
+**Bu testler** prompt enjeksiyonuna yönelik metinleri ürün ayrıştırma motoruna verir; Gemini/OpenRouter'ın tam red-team dayanıklılığını, gerçek SQL yetkisini veya görsel prompt injection dayanıklılığını değerlendirmez.
 
-| Aşama | Genel başarı | Zorlayıcı başarı | Açıklama |
-|---|---:|---:|---|
-| Önceki deneme | 28/30 | 6/8 | E29 ve E30 başarısız |
-| Düzeltme sonrası | 30/30 | 8/8 | Kontrollü gıda sözlüğü, tam ürün adı eşleşmesi ve şüpheli girdi filtresi |
+## Sonraki geliştirmenin kanıt durumu
 
-Bu sayılar aynı sentetik test senaryoları için kaydedilen sonuçlardır. Ayrı ve kör bir test kümesine genelleme yapılamaz.
+- **RAG:** `tests/test_rag.py` ve son GitHub Actions iş akışıyla test edilir; kaynak kartları canlı ekranda görüldü.
+- **OCR/gıda onayı:** `tests/test_fis_ocr.py`, `tests/test_food_approval.py`, canlı restoran fişi ve mobil kullanıcı deneyimi ile denendi. **Son görülen CI YAML'inde bu iki dosya ayrı adımlarla çağrılmıyor**; CI kapsamına alındıkları teyit edilmelidir.
+- **İnsan etiketli veri:** Henüz sistematik olarak değerlendirilmedi. Manüel bir örnek, fotoğraftaki gıdaların bir kısmının (kuzu pirzola/haydari gibi) ilk sürümde elendiğini gösterdi; kullanıcı onayı eklendi.
+- **LLM tarifleri:** İki sağlayıcıda örnek çıktı gözlendi. Doğruluk, güvenlik, alerjen ve tat için insan değerlendirmesi yok.
 
-## Ne ölçülmedi?
+## Güvenlik sınırları
 
-- Modelin gerçek SQL sorgusu çalıştırması veya veri tabanı erişimi; uygulamada böyle bir mekanizma yok.
-- Gemini'nin prompt injection'a karşı dayanıklılığı (yukarıdaki testler motor odaklıdır).
-- Gerçek fiş fotoğrafı/OCR başarısı (OCR yok).
-- Kişisel veri sızıntısı penetrasyon testi ve üretim güvenlik izlemesi.
-- Gıdanın fiilî bozulması, doğru pişirme sıcaklıkları, alerjen riski veya kaynak doğruluğu.
+Saldırı filtreleri örnektir; kişisel veri içeren fişlerin üçüncü taraf API'ye iletilmesi ve tarif önerilerindeki saklama/pişirme önerileri hâlâ risk yaratabilir. Güvensiz gıda için otomatik tüketim onayı verilmez; kullanıcı onayı esastır.
 
 ## Tekrar çalıştırma
 
 ```bash
+python -m pytest -q test_engine.py
+python -m pytest -q tests/test_rag.py
 python eval_runner_30.py
+# OCR ve onay testleri de yerelde ayrıca çalıştırılabilir:
+python -m pytest -q tests/test_fis_ocr.py tests/test_food_approval.py
 ```
 
-Test vakaları `evals_30.json`; rapor `reports/eval_report_30.json`; kısa özet `reports/eval_ozet_30.md`. Otomatik CI: `.github/workflows/ci.yml`.
-
-## Sonraki test planı
-
-Gerçekten anonimleştirilmiş fiş metni veya izinli kullanıcı veri seti, hata sınıflandırması, doğrulanmış insan etiketleri, Gemini tariflerine özel güvenlik/uygunluk rubriği, üretken yanıt kalite eşiği ve CI'da gerçek model çağrısı olmadan çalışan regresyon testleri.
+GitHub Actions raporunu `degerlendirme-raporlari` artifaktından indirip arşivleyin. Tam bir üretim izleme/trace sisteminin kurulduğu doğrulanmamıştır.
