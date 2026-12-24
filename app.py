@@ -12,7 +12,8 @@ from datetime import date, timedelta
 
 import streamlit as st
 
-from engine import analyze, calculate_cost
+from engine import analyze, calculate_cost, parse_products
+from fis_ocr import fisten_urunleri_oku, listeye_cevir
 from gemini_tarif import yeni_tarif_uret
 from openrouter_tarif import openrouter_tarif_uret
 from rag_retrieval import ilgili_kaynaklar
@@ -151,6 +152,8 @@ def sample_list():
 
 if "grocery_text" not in st.session_state:
     st.session_state.grocery_text = sample_list()
+if "grocery_editor" not in st.session_state:
+    st.session_state.grocery_editor = st.session_state.grocery_text
 
 
 def get_data(on_date):
@@ -216,11 +219,74 @@ page = st.radio("Bölüm", ["Radar", "Fiş", "Etki"], horizontal=True, label_vis
 if page == "Fiş":
     st.markdown('<div class="section-title">🧾 Fiş / alışveriş listesi</div>', unsafe_allow_html=True)
     st.caption("Her satır: ürün | YYYY-AA-GG | adet | STT/TETT. Yalnız ürün adını da yazabilirsiniz.")
-    st.text_area("Ürünleri buraya yaz", height=240, key="grocery_text")
-    st.info("Fotoğraftan otomatik fiş okuma (OCR) henüz yok. Fişteki ürünleri metin olarak gir.")
+    giris_turu = st.radio("Ürün girişi", ["Elle yaz", "Fotoğraftan fiş okut"], horizontal=True)
+
+    if giris_turu == "Fotoğraftan fiş okut":
+        st.info(
+            "Fotoğraf yalnızca 'Fişi oku' butonuna bastığında Gemini'ye gönderilir. "
+            "Fiş üzerindeki kart numarası, telefon ve diğer kişisel bilgileri mümkünse kapat. "
+            "Görüntü uygulamanın dosyalarına kaydedilmez, ancak Gemini sağlayıcısı tarafından işlenir."
+        )
+        foto = st.file_uploader("Fiş fotoğrafını yükle (JPG / PNG, en fazla 8 MB)",
+                                type=["jpg", "jpeg", "png"], key="receipt_photo")
+        if foto is not None:
+            foto_data = foto.getvalue()
+            current_photo_id = hashlib.sha256(foto_data).hexdigest()
+            if st.session_state.get("receipt_photo_id") != current_photo_id:
+                st.session_state["receipt_photo_id"] = current_photo_id
+                st.session_state.pop("receipt_review", None)
+                st.session_state.pop("receipt_unknown", None)
+            st.image(foto, caption="Okutulacak fiş (yalnızca bu oturumda)", width=270)
+            if st.button("📸 Fişi Gemini ile oku", type="primary"):
+                try:
+                    with st.spinner("Fişteki gıda ürünleri okunuyor..."):
+                        sonuc = fisten_urunleri_oku(foto_data)
+                        satirlar, bilinmeyen = listeye_cevir(sonuc)
+                    st.session_state["receipt_review"] = satirlar
+                    st.session_state["receipt_unknown"] = bilinmeyen
+                    if not satirlar:
+                        st.warning("Tanınan gıda bulunamadı. Fotoğrafı veya ürün adlarını kontrol et.")
+                except ValueError as exc:
+                    st.error(str(exc))
+                except Exception as exc:
+                    st.error(f"Fiş okunamadı ({type(exc).__name__}). API veya ağ bağlantısını kontrol et.")
+
+            if st.session_state.get("receipt_unknown"):
+                st.warning(
+                    "Katalogda bulunamadığı için otomatik aktarılmayacak ürünler: "
+                    + ", ".join(st.session_state["receipt_unknown"])
+                    + ". Gerekirse ürünleri elle düzelt."
+                )
+            if "receipt_review" in st.session_state and st.session_state["receipt_review"].strip():
+                st.text_area(
+                    "Gemini'nin okuduğu ürünler: kontrol et, gerekiyorsa tarihleri ve miktarları düzelt",
+                    key="receipt_review", height=175,
+                )
+                st.caption("Fişte ürünlerin STT/TETT tarihleri genellikle bulunmaz; tarihler boş bırakıldı.")
+                if st.button("✅ Kontrol ettim, listeye aktar"):
+                    try:
+                        urunler, uyarilar = parse_products(st.session_state["receipt_review"])
+                        if not urunler or uyarilar:
+                            st.error("Liste aktarılamadı. Tanınmayan veya hatalı satırları düzelt: "
+                                     + "; ".join(uyarilar))
+                        else:
+                            st.session_state["grocery_text"] = st.session_state["receipt_review"]
+                            st.session_state["grocery_editor"] = st.session_state["receipt_review"]
+                            st.success("Ürünler listeye aktarıldı. Üstten Radar sekmesine geç.")
+                    except ValueError as exc:
+                        st.error(f"Aktarım yapılamadı: {exc}")
+
+    st.text_area("Ürünleri buraya yaz / düzenle", height=240, key="grocery_editor")
     if st.button("Listeyi radarda görmek için kaydet", type="primary"):
-        st.success("Liste kaydedildi. Üstten Radar bölümüne geçebilirsin.")
-    st.caption("Liste aynı oturumda saklanır. Girilen tarih, gerçek bozulma tahmini değildir.")
+        try:
+            _, uyarilar = parse_products(st.session_state["grocery_editor"])
+            st.session_state["grocery_text"] = st.session_state["grocery_editor"]
+            if uyarilar:
+                st.warning("Bazı ürünler tanınmadı: " + "; ".join(uyarilar))
+            st.success("Liste kaydedildi. Üstten Radar bölümüne geçebilirsin.")
+        except ValueError as exc:
+            st.error(f"Liste kaydedilemedi: {exc}")
+    st.caption("Liste bu oturumda saklanır. Alışveriş tarihi bozulma tarihi değildir.")
 
 elif page == "Radar":
     offset = st.slider("📅 Bugünden kaç gün sonrasına bakılsın?", min_value=0, max_value=7, value=0, step=1)
