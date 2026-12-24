@@ -28,6 +28,9 @@ jobs:
       - name: Birim testleri
         run: python -m pytest -q test_engine.py
 
+      - name: RAG kaynak getirimi ve model baglam testleri
+        run: python -m pytest -q tests/test_rag.py
+
       - name: 30 vakalik degerlendirme
         run: python eval_runner_30.py
 
