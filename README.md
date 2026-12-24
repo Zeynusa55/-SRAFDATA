@@ -1,149 +1,174 @@
 # 🥬 Gıda İsrafı Radarı
 
-[![GitHub Actions](https://github.com/Zeynusa55/-SRAFDATA/actions/workflows/ci.yml/badge.svg)](https://github.com/Zeynusa55/-SRAFDATA/actions/workflows/ci.yml)
+[![Gıda İsrafı Radarı - Test ve Değerlendirme](https://github.com/Zeynusa55/-SRAFDATA/actions/workflows/ci.yml/badge.svg)](https://github.com/Zeynusa55/-SRAFDATA/actions/workflows/ci.yml)
 
-**Türkçe alışveriş listesi ve gıda etiketi tarihi takip uygulaması.** Kullanıcının yazdığı ürünleri ve STT/TETT tarihlerini işleyerek yakın tarihli ürünleri radar üzerinde öne çıkarır; hazır tarif eşleştirme veya Google Gemini ile yeni tarif önerisi sağlar. Bu uygulama **gerçek bozulmayı ölçmez** ve gıda tüketiminin güvenli olduğunu garanti etmez.
+**Türkçe alışveriş listesi ve fotoğraftan fiş okuma destekli, etiket tarihi takibi ve tarif önerisi sunan deneysel web uygulaması.**
 
-- **Canlı demo (kullanıcı tarafından açıldığı görüldü):** https://gida-israfi-radari-zeynep.streamlit.app/
-- **Kod deposu:** https://github.com/Zeynusa55/-SRAFDATA
-- **Otomatik test:** https://github.com/Zeynusa55/-SRAFDATA/actions
-- **Demo videosu:** [BAĞLANTI EKLENECEK; henüz doğrulanmadı]
-- **Son doğrulanmış motor değerlendirmesi:** 23.12.2026, 17:35 UTC
+- **Canlı uygulama:** https://gida-israfi-radari-zeynep.streamlit.app/
+- **GitHub:** https://github.com/Zeynusa55/-SRAFDATA
+- **Otomatik testler:** https://github.com/Zeynusa55/-SRAFDATA/actions
+- **Demo videosu (en fazla 2 dakika):** `[VİDEO BAĞLANTISI EKLENECEK]`
+- **Sürüm belgesi:** 24 Aralık 2026. Son paylaşılan ekran görüntüsündeki CI çalıştırması: **#27, başarılı**.
 
-## 1. Problem ve kullanım amacı
+> **Sınır:** Radar, ürünün gerçek bozulma zamanını ölçmez. Yalnızca kullanıcının verdiği STT/TETT etiket tarihleriyle gün hesabı yapar. Ürünün güvenle tüketilebileceği sonucunu üretmez.
 
-Evdeki ürünlerin etiket tarihlerini takip etmek zor olabilir. Kullanıcı, alışveriş listesini Türkçe metin olarak girer; uygulama kalan günleri hesaplar, öncelikli ürünleri listeler ve elindeki malzemelerle tarif bulmasına yardım eder. İhtiyaç duyulduğunda Gemini, hazır tarif listesinden bağımsız Türkçe tarif üretir. **Pişirme, dondurma ve tüketim kararı kullanıcıya aittir.**
+## 1. Problem, hedef kullanıcı ve çözüm
+
+Kullanıcılar evdeki yiyeceklerin etiket tarihlerini ve eldeki malzemeleri takip etmekte zorlanabilir. Bu proje; yiyecek/içecekleri listeler, etiket tarihine yakınlığı görselleştirir ve mevcut malzemelerden tarif fikirleri sunar. Hedef kitle eğitim amaçlı prototipi kullanan ev kullanıcılarıdır. Tıbbi beslenme, gıda güvenliği sertifikasyonu veya israf miktarı ölçümü amaçlanmaz.
 
 ## 2. Özellikler
 
-- **Radar:** Etiket tarihine kalan güne göre konumlanan ve renkli uyarı veren ürünler. Radar, fiziksel bozulma sensörü değildir.
-- **Fiş:** Fotoğraf OCR yerine **elle yazılmış fiş/alışveriş listesi metni** işlenir. Bilinen ürün isimleri sözlükle kontrol edilir.
-- **Tarih ve miktar:** STT (son tüketim tarihi), TETT (tavsiye edilen tüketim tarihi), ürün miktarı ve boş tarih yönetimi.
-- **Tarifler:** Çevrimdışı hazır tarifler; opsiyonel Gemini ile 1-3 yeni tarif. Gemini önerilerinde ana malzemeler kullanıcının tarih filtrelerinden geçmiş listesinden seçilir.
-- **Etki:** Toplam ürün, 2 gün içinde etiket tarihi gelen ürün ve hazır tarif sayısı; token bazlı tahmini API maliyeti.
-- **Hatalı girdi:** Bazı komut/saldırı kalıpları ve bilinmeyen ürün adları atlanır. Bunun kapsamlı güvenlik garantisi olmadığı unutulmamalıdır.
+| Bölüm | Kullanıcı deneyimi | Önemli sınır |
+|---|---|---|
+| **Radar** | Ürünleri ve kalan etiket günlerini mor temalı radarda gösterir; 0–7 gün ileri bakış simülasyonu. | Bozulmayı/soğuk zinciri algılamaz. |
+| **Fiş / Elle yaz** | `ürün | YYYY-AA-GG | adet | STT/TETT` biçiminde Türkçe liste girilir. | Yanlış tarih kullanıcı tarafından düzeltilir. |
+| **Fiş / Fotoğraftan okut** | JPG/PNG görseli Gemini'ye gönderilir; ürünler, miktarlar ve gıda dışı kalemler ayrılır. | OCR doğruluğu değişir; fişler genellikle STT/TETT içermez. |
+| **Gıda onayı** | Modelin gıda saydığı, katalogda olmayan ürünler kullanıcı tarafından seçilerek listeye eklenebilir. | Kuver, maytap, deterjan gibi kalemleri onaylamamak gerekir. |
+| **Tarif** | Hazır tarifler veya **Gemini / OpenRouter** ile yeni Türkçe tarifler. | Tarif güvenliği/alergen uygunluğu otomatik doğrulanmaz. |
+| **Kaynak getirme (RAG)** | Türkçe derlemde ilgili gıda güvenliği parçalarını seçip kaynak bağlantılarını gösterir ve model istemine aktarır. | Canlı web araması değil; anahtar sözcük/ürün eşleşmesine dayalı küçük yerel derlem. |
+| **Etki** | Ürün sayısı, yaklaşan tarihler, token ve maliyet simülasyonu. | Gerçek israf, CO₂ azaltımı veya ekonomik tasarruf ölçümü değildir. |
 
-### Örnek giriş
+### Örnek metin girişi
 
 ```text
-muz | 2026-12-25 | 2 | TETT
-yoğurt | 2026-12-25 | 1 | STT
-domates | 2026-12-29 | 3 | TETT
-yumurta | 2026-12-29 | 6 | STT
+süt | 2027-01-10 | 1 | STT
+muz | 2027-01-12 | 2 | TETT
+kaymak | | 1 | BELİRSİZ
 ```
 
-Her satırın biçimi `ürün | YYYY-AA-GG | adet | STT/TETT` şeklindedir. Tarih verilmezse sonuç "Tarih bilinmiyor" olabilir. Test raporları sabit **23.12.2026** referans tarihini kullanır; canlı uygulama güncel takvim tarihini kullanır.
+*Tarihler yalnızca örnektir; güncel tarihleri kullanıcı girmelidir. Fiş OCR'sı bilinmeyen STT/TETT'yi kendiliğinden uydurmaz.*
 
-## 3. Mimari
+## 3. Mimari ve veri akışı
 
 ```mermaid
 flowchart TD
-  A[Streamlit: Radar / Fiş / Etki] --> B[engine.py: ayrıştırma ve Pydantic doğrulaması]
-  B --> C[Tarih ve ürün durumu]
-  C --> D[Hazır tarif eşleştirmesi]
-  C --> E[gemini_tarif.py: Gemini API]
-  E --> F[Pydantic ile yanıt doğrulama ve malzeme filtresi]
-  C --> G[Kaynak bağlantıları: anahtar kelime eşleştirme]
-  A --> H[Token ve tahmini maliyet]
-  B --> I[eval_runner_30.py]
-  I --> J[GitHub Actions / reports]
+    A[Streamlit: Radar / Fiş / Etki] --> B{Girdi türü}
+    B -->|Elle yaz| C[engine.py: ayrıştırma + Pydantic]
+    B -->|Fiş görseli| D[fis_ocr.py: Gemini görsel okuma]
+    D --> E[Fiş sonucu + gıda dışı ayrımı]
+    E --> F[Kullanıcı gözden geçirme ve onayı]
+    F --> C
+    C --> G[STT/TETT tarih durumu + Radar]
+    G --> H[Çevrimdışı tarif eşleştirme]
+    G --> I[rag_retrieval.py]
+    J[data/gida_kaynaklari.json] --> I
+    I --> K[Kaynaklı Türkçe bağlam]
+    K --> L[gemini_tarif.py / openrouter_tarif.py]
+    G --> L
+    L --> M[Pydantic/JSON çıktısı + tarif arayüzü]
+    C --> N[eval_runner_30.py / pytest]
+    N --> O[GitHub Actions + reports]
 ```
 
-Bu sürümde kaynak bağlantıları ürün anahtar kelimelerine göre gösterilir. **Tam RAG, vektör araması veya MCP sunucusu henüz uygulanmış değildir.** Gemini çağrısı, arama/güncel kaynak getirme aracı değil, tarif üretimidir.
+- `app.py`: Streamlit arayüzü, ürün girişi, onay ve radar.
+- `engine.py`: `Product` şeması, isim/adet/tarih doğrulaması, tarih tabanlı durumlar ve tarif eşleştirme.
+- `fis_ocr.py`: Görsel hazırlama, Gemini ile fişten yapılandırılmış ürün çıkarımı.
+- `gemini_tarif.py`, `openrouter_tarif.py`: Model istemleri ve yapılandırılmış tarif yanıtı denetimi.
+- `rag_retrieval.py`, `data/gida_kaynaklari.json`: Yerel kaynak getirme ve kaynak kimlikleri/URL'leri.
+- `eval_runner_30.py`, `evals_30.json`, `test_engine.py`, `tests/`: Değerlendirme ve testler.
 
-## 4. Kurulum
+## 4. Kurulum ve çalıştırma
 
-Python 3.10+ ortamında:
+Python **3.11** önerilir:
 
 ```bash
-git clone https://github.com/Zeynusa55/-SRAFDATA.git
-cd -- -SRAFDATA
+git clone https://github.com/Zeynusa55/-SRAFDATA.git israf-radari
+cd israf-radari
 python -m pip install -r requirements.txt
 streamlit run app.py
 ```
 
-**Gemini kullanımı** için `GEMINI_API_KEY` ve hesabınızda erişilebilir bir `GEMINI_MODEL` gerekir. Anahtarı koda veya GitHub'a yazmayın. Streamlit Cloud: uygulama ayarlarında **Secrets** alanına örnekteki gibi ekleyin:
+Model API anahtarları isteğe bağlıdır. Yerel terminalde ortam değişkenleriyle veya **Streamlit Community Cloud → App settings → Secrets** üzerinden tanımlanır. Örnek anahtar adları `.env.example` dosyasındadır; `.env.example` **anahtar içermez ve otomatik yükleyici değildir**.
 
 ```toml
-GEMINI_API_KEY = "YALNIZCA_GIZLI_ANAHTARINIZ"
-GEMINI_MODEL = "gemini-3.5-flash-lite"
+GEMINI_API_KEY = "[GIZLI_GEMINI_ANAHTARI]"
+GEMINI_MODEL = "[HESABINIZDA_ERISILEBILEN_MODEL]"
+OPENROUTER_API_KEY = "[GIZLI_OPENROUTER_ANAHTARI]"
+OPENROUTER_MODEL = "openrouter/free"
 ```
 
-Model adının ve kotasının geçerliliği sağlayıcı tarafında kontrol edilmelidir. GitHub'a gerçek `.env`, token veya anahtar yüklenmez. Çevrimdışı tarifler API anahtarı olmadan çalışır.
+Gerçek anahtarları GitHub'a **yüklemeyin**. Çevrimdışı ürün analizi ve hazır tarifler API anahtarı olmadan çalışır. Fotoğraftan fiş okuma için Gemini erişimi gerekir.
 
-## 5. Test / değerlendirme
+## 5. Ölçüm ve değerlendirme
 
-**Kanıt dosyaları:** [`reports/eval_report_30.json`](reports/eval_report_30.json) ve [`reports/eval_ozet_30.md`](reports/eval_ozet_30.md).
+**Kanıt:** `evals_30.json`, `eval_runner_30.py`, `reports/eval_report_30.json`, `reports/eval_ozet_30.md`; CI: `.github/workflows/ci.yml`.
 
-| Ölçüm | Sonuç | Kapsam |
+| Ölçüm | Sonuç | Açıklama |
 |---|---:|---|
-| Değerlendirme | **30/30 (%100)** | Deterministik Python ürün analizi |
-| Zorlayıcı / adversarial giriş | **8/8 (%100)** | E23-E30 sentetik saldırı metinleri |
-| Başarısız değerlendirme | **0** | Bu sabit değerlendirme kümesinde |
-| Tarih (UTC) | **2026-12-23 17:35:27** | Otomatik GitHub Actions çalıştırması |
-| İnsan etiketli gerçek veri | **Yok** | Ayrı doğrulama gerektirir |
-| Gemini tarif kalitesi değerlendirmesi | **Yok** | Otomatik rapor buna ilişkin iddia taşımaz |
+| Ürün analizi değerlendirmesi | **30/30 (%100)** | Sentetik ve sabit tarihli deterministik test, **23.12.2026 17:35 UTC** |
+| Zorlayıcı/adversarial giriş | **8/8** | Ürün ayrıştırma savunmalarına dönük sentetik testler E23–E30 |
+| Önceki sürüm | **28/30** | E29 (yer adı) ve E30 (SQL içerikli metin) başarısız; kural düzeltmesi sonrası 30/30 |
+| GitHub Actions | **Yeşil (#27)** | 24.12.2026 ekran doğrulaması; en son `ci.yml` iş akışının başarılı olduğu görüldü |
+| Canlı Gemini tarifi | **Çalıştığı gözlendi** | Canlı örnek tarif, 207 giriş / 240 çıkış token |
+| Canlı OpenRouter tarifi | **Çalıştığı gözlendi** | `particle-ai/particle-1:free`, 408 giriş / 1030 çıkış token |
+| RAG kaynak görünümü | **Gözlendi** | Kaynak kimlikleri, metinler, URL'ler canlı arayüzde gösterildi |
+| Fiş okuma ve mobil görünüm | **Manuel denendi** | Karışık restoran fişiyle yanlış ayırma tespit edildi, kullanıcı onayı ve görünüm düzeltildi |
+| Gerçek/anonim veriyle kör ölçüm | **Henüz yok** | Fiş OCR doğruluğu için insan etiketli veri seti gerekiyor |
 
-Önceki denemede **28/30** sonucu alınmıştı: E29 gıda olmayan bir yer adı, E30 SQL içeren ürün adı. `engine.py` içindeki ürün adı denetimi sıkılaştırıldı, ardından **30/30** test sonucu elde edildi. Bu iyileşme test verisi üzerindedir; gerçek yaşam başarısı değildir.
-
-Çalıştırma:
+Yeniden test:
 
 ```bash
-python -m pytest -q
+python -m pytest -q test_engine.py
+python -m pytest -q tests/test_rag.py
 python eval_runner_30.py
 ```
 
-CI iş akışı: `.github/workflows/ci.yml`. GitHub'da yeşil tamamlanma ve `degerlendirme-raporlari` çıktısı görülmüştür. Raporların ayrı dosya olarak depoya eklenmesi için bu paketteki `reports/` klasörünü yükleyin. Ayrıntılar için [`docs/degerlendirme_guvenlik.md`](docs/degerlendirme_guvenlik.md).
+**Sınır:** Mevcut CI iş akışında bu üç test komutu bulunur. Yeni fiş/onay test dosyalarının **CI tarafından da** çalıştırıldığını ayrıca doğrulamak gerekir. 30/30 skoru Gemini/OpenRouter tarif kalitesi veya fiş görseli okuma doğruluğuna ait değildir.
 
-## 6. Maliyet ve yönetilebilirlik
+## 6. RAG derlemi ve kaynak kullanımı
 
-Uygulama son Gemini isteğinin giriş/çıkış tokenlarını gösterebilir. Bir gözlemlenen örnek: **207 giriş + 240 çıkış tokenı**. Bir milyon token başına **varsayımsal** giriş **$0,30**, çıkış **$2,50** girilirse:
+`data/gida_kaynaklari.json`, Tarım ve Orman Bakanlığı (STT/TETT) ve FoodSafety.gov (soğuk saklama, çözdürme, pişirme, yıkama) kaynak özetlerinden oluşur. `rag_retrieval.py` ürün/anahtar sözcük eşleşmesiyle uygun parçaları seçer; bunlar model isteminde **veri bağlamı** olarak kullanılır ve arayüzde bağlantılarla gösterilir. Kullanıcı girdisi kaynak metnini değiştirmemelidir. Çıktılar yine insan denetimi gerektirir.
 
-| Senaryo | USD (yaklaşık) |
+- [Tarım ve Orman Bakanlığı – STT/TETT](https://guvenilirgida.tarimorman.gov.tr/Haber/Detay/17236)
+- [FoodSafety.gov – Gıda güvenliği adımları](https://www.foodsafety.gov/keep-food-safe/4-steps-to-food-safety)
+- [FoodSafety.gov – İç sıcaklık tablosu](https://www.foodsafety.gov/food-safety-charts/safe-minimum-internal-temperatures)
+
+## 7. API maliyeti (örnek senaryo)
+
+Bir gözlenen Gemini çağrısı: **207 giriş + 240 çıkış tokenı**. Örnek fiyat varsayımı: girdi **$0,30 / 1 milyon**, çıktı **$2,50 / 1 milyon** token.
+
+| Senaryo | USD |
 |---|---:|
-| Tek istek | $0.0006621 |
-| 1.000 kullanıcı x ayda 4 istek | $2.6484 |
+| Tek istek | **$0.0006621** |
+| 1.000 kullanıcı × ayda 4 istek | **$2.6484** |
 
-Bu sayılar **örnek birim fiyatlarla senaryo hesabıdır**; resmi güncel Gemini fiyatı, fatura veya ücretsiz kota kanıtı değildir. Fiyatlar ayrıca resmi sağlayıcı sayfasından doğrulanmalıdır. Aylık örnekte her isteğin aynı token miktarını kullandığı varsayılır. Önbellek/model kademesi karşılaştırması ve gerçek maliyet gözlemi henüz yapılmadı.
+Formül: `(giriş token × giriş fiyatı + çıkış token × çıkış fiyatı) / 1.000.000`. Bunlar **uygulamada girilen örnek birim fiyatlarla simülasyondur**, Google'ın güncel tarifesi veya gerçekleşmiş fatura değildir. OpenRouter'ın `:free` modeli de kullanım/kota sınırlarına tabi olabilir. Maliyeti düşürme seçenekleri: kısa istem, çıktı token sınırı, basit işlemlerde çevrimdışı mod, tekrar isteklerinde önbellek (henüz uygulandığı kanıtlanmadı).
 
-## 7. Güvenlik ve yönetişim
+## 8. Güvenlik, KVKK ve EU AI Act değerlendirmesi
 
-- **Gıda güvenliği:** STT geçmiş ürünler tarif listesine alınmaz. TETT bir kalite tarihidir; görünür tarih ve saklama koşulları tek başına güvenlik onayı vermez.
-- **İnsan kararı:** Kullanıcı tavsiyeyi okuyup etiket, ambalaj, soğuk zincir ve gerektiğinde uzman kaynakları doğrular. Model otomatik "güvenle tüket" kararı vermez.
-- **Girdi güvenliği:** Pydantic ile tür/adet/tarih sınırları; sınırlı ürün kataloğu, bilinen şüpheli komut filtreleri ve Gemini çıktısında şema/malzeme kontrolleri.
-- **Gizlilik/KVKK:** Değerlendirme verileri sentetiktir. Gerçek fişlerde ad, telefon, kart numarası, adres vb. olmamalıdır. Gemini seçeneğiyle uygun malzeme adları dış sağlayıcıya aktarılır; bu konuda kullanıcı bilgilendirilmelidir.
-- **EU AI Act:** Eğitim amaçlı tüketici tarif yardımcısı, mevcut amaç bakımından Ek III yüksek risk kullanım alanına doğrudan benzememektedir; bu **ön değerlendirmedir, hukuki uygunluk teyidi değildir**. Üretken içerik ve kullanıcı etkileşimi şeffaf şekilde belirtilmiştir. Düzenleme/tarihler için güncel resmi metin kontrol edilmelidir.
-- **İzleme:** Üretim ortamında kalıcı kullanıcı/LLM izleri ve gerçek red-team sonuçları ayrıca doğrulanmalıdır.
+- **Gıda güvenliği:** STT geçmiş ürünler tarif eşleştirmesinden çıkarılır; TETT geçmiş olsa dahi güvenli tüketim garantisi verilmez. Tarife eklenen yardımcı malzemeler ve pişirme adımları kullanıcı tarafından doğrulanmalıdır.
+- **Fiş gizliliği:** Görseller işlenmek üzere Gemini sağlayıcısına gönderilir. Uygulama kodunda fişi kalıcı dosyaya kaydetme işlemi bulunmaz; **üçüncü taraf sağlayıcının saklama/işleme koşulları ayrıca incelenmelidir**. Göndermeden önce kart, telefon, adres vb. bilgileri kapatın.
+- **İnsan onayı:** Fişten okunan ürünler kullanıcı kontrolünden sonra aktarılır; katalog dışı gıdalar özellikle onaylanır. Otomatik tüketim/dondurma kararı yoktur.
+- **Girdi/model güvenliği:** Pydantic veri şemaları, bazı şüpheli komut filtreleri ve LLM çıktısı doğrulaması mevcut. Saldırıların tamamına karşı güvenlik garantisi değildir.
+- **KVKK:** Gerçek kişisel veri işleme ve olası yurt dışına aktarım için KVKK m.9 kapsamındaki koşulların ayrıca değerlendirilmesi gerekir. [KVKK resmi açıklama](https://www.kvkk.gov.tr/Icerik/2053/Yurtdisina-Aktarim).
+- **EU AI Act (24.12.2026 ön değerlendirmesi):** Eğitim amaçlı tüketici tarif asistanı, **mevcut amaç ve yetkileriyle** Ek III tipik yüksek-risk kullanım alanına doğrudan girmez; hukuki uygunluk tespiti değildir. **AI Omnibus 27.07.2026'da yürürlüğe girmiştir**; AB Komisyonu, Ek III yüksek-risk kurallarının uygulanma tarihini **02.12.2027** olarak belirtmektedir. [AB Komisyonu açıklaması](https://digital-strategy.ec.europa.eu/en/news/ai-omnibus-enters-force).
 
-Kaynaklar: [EU AI Act (AB Komisyonu)](https://digital-strategy.ec.europa.eu/en/policies/regulatory-framework-ai), [EU AI Act madde 6](https://ai-act-service-desk.ec.europa.eu/en/ai-act/article-6), [KVKK anonimleştirme](https://www.kvkk.gov.tr/Icerik/2038/kisisel-verilerin-silinmesi-yok-edilmesi-veya-anonim-hale-getirilmesi), [FoodSafety.gov](https://www.foodsafety.gov/).
+## 9. Yapay zekâ kullanımı beyanı ve öğrenilenler
 
-Daha fazla bilgi: [`docs/model_karti.md`](docs/model_karti.md) ve [`docs/kullanim_senaryosu.md`](docs/kullanim_senaryosu.md).
+**ChatGPT**; proje tasarımı, Python/Streamlit kod örnekleri, GitHub/Colab/Streamlit kurulum adımları, test senaryoları, arayüz düzenlemeleri ve doküman taslakları için kullanıldı. **Gemini**; fiş görselinden ürün çıkarımı ve tarif üretimi, **OpenRouter** ise ikinci sağlayıcıyla tarif üretimi için kullanıldı. Öğrenci projesinin kodlarını ve çıktılarını gözden geçirip uygulamada deneyerek doğrulaması gerekir.
 
-## 8. AI kullanımı beyanı
+Yapılan somut hata düzeltmeleri:
+1. İlk serbest ürün girişinde **E29/E30** hataları ortaya çıktı; ad/sözdizimi kontrolü iyileştirildi, sentetik sonuç **28/30 → 30/30** oldu.
+2. OpenRouter ilk denemede JSON biçimi dışında yanıt verdi; JSON ayrıştırma ve yeniden deneme eklendi, daha sonra canlı tarif üretimi görüldü.
+3. Restoran fişinde katalog dışı gerçek yemekler (kuzu pirzola/haydari vb.) elendi; kullanıcının **gıda onayı** eklendi ve mobil uyarı kontrastı iyileştirildi.
 
-Bu proje geliştirilirken **ChatGPT** ile Python/Streamlit örnekleri, GitHub/Colab/Streamlit dağıtım adımları, test senaryoları, rapor taslakları ve arayüz kodu hazırlanmıştır. **Google Gemini**, uygulamada kullanıcının malzemelerine dayalı yeni tarif üretmek için kullanılır.
+Bu beyan, kaynak kodun tamamının tek bir yapay zekâ sistemi tarafından otomatik ve hatasız üretildiği iddiası değildir.
 
-**Somut hata ve düzeltme:** Ürün tanıma ilk sürümde yalnızca kayıtlı birkaç ürünü kabul ediyordu; serbest girişe geçildiğinde E29 (yer adı) ve E30 (SQL ifadeli girdi) yanlış kabul edilebildi. Adı tam eşleştiren kontrollü katalog ve şüpheli karakter kontrolü eklenerek deterministik değerlendirmede başarı **28/30'dan 30/30'a** çıktı. Ayrıca eski Gemini model tanımlaması için `NotFoundError` görülmüş, model ayarı güncellenerek canlı üretim denenmiştir.
+## 10. Bilinen sınırlamalar ve yapılacaklar
 
-Tüm kaynak kodun, kaynakların ve AI çıktılarının proje ekibi tarafından ayrıca gözden geçirilmesi ve savunulması gerekir. AI yardımı ve yapay zekâ üretimi **gizlenmemiştir**.
+1. Gerçek/anonim fişler üzerinde insan etiketli OCR doğruluk karşılaştırması **yok**; özellikle bulanık fotoğraf ve restoran kalemleri riskli.
+2. Tariflerin alerjen, kalori, saklama, sıcaklık ve gıda güvenliği yönünden insan/uzman puanlaması **yok**.
+3. RAG küçük, statik ve anahtar sözcüklüdür; canlı web taraması, vektör gömme veya kaynakların otomatik güncellenmesi bulunmaz.
+4. Sonuçların kalıcı uçtan uca trace kaydı ve insanla kalibre edilmiş LLM hakem raporu **kanıtlanmadı**.
+5. Ücretsiz barındırma ve API hizmetleri kota/uyku/erişim sınırlamalarına sahip olabilir.
+6. Canlı URL'nin gizli sekmede açılması, 2 dakikalık demo video, 3 dakikalık sunum ve PDF LMS yüklemesi **teslimden önce tamamlanmalı**.
 
-## 9. Mevcut sınırlar ve eksikler
+## 11. Belgeler ve lisans
 
-1. Fiş **fotoğrafı OCR ile okunmuyor**; ürünler metin halinde giriliyor.
-2. Tarih tahmini değil, **etiket tarihine göre gün hesabı** yapılıyor.
-3. Sabit ürün kataloğu dışında kalan gıdalar kabul edilmeyebilir.
-4. Kaynaklar anahtar kelimeyle bağlanıyor; **tam RAG/MCP gösterilmedi**.
-5. Kodda OpenRouter için yardımcı istemci olsa da **ikinci sağlayıcının gerçek uçtan uca çalışması gösterilmedi**.
-6. İnsan etiketli veri, gerçek fiş veri kümesi, Gemini hakem kalibrasyonu ve üretim izleme eksik.
-7. Kişisel veri işleme bildirimi, güncel yasal uyum incelemesi ve lisans kararı tamamlanmalı.
-8. Ücretsiz sunucu uyku/soğuk başlangıç davranışı sistematik ölçülmedi.
-9. Demo video ve en fazla 6 sayfalık LMS PDF tesliminin son halini yüklemek gerekecek.
+- [`TESLIM.md`](TESLIM.md) — teslim kanıtları, görev dağılımı ve eksikler.
+- [`docs/kullanim_senaryosu.md`](docs/kullanim_senaryosu.md) — fiş/radar/tarif kullanıcı akışı.
+- [`docs/model_karti.md`](docs/model_karti.md) — model amaçları, girdi/çıktı, riskler.
+- [`docs/degerlendirme_guvenlik.md`](docs/degerlendirme_guvenlik.md) — eval ve adversarial test kapsamı.
+- [`docs/demo_video_akisi.md`](docs/demo_video_akisi.md) — demo konuşma ve ekran akışı.
 
-## 10. Belgeler ve lisans
-
-- [`TESLIM.md`](TESLIM.md): Teslim kontrolü ve kanıt envanteri
-- [`docs/kullanim_senaryosu.md`](docs/kullanim_senaryosu.md): Kullanıcı akışı ve kabul ölçütleri
-- [`docs/model_karti.md`](docs/model_karti.md): Model kartı, önyargı/hata ve insan denetimi
-- [`docs/degerlendirme_guvenlik.md`](docs/degerlendirme_guvenlik.md): Testlerin kapsamı ve sınırları
-
-**Lisans:** Henüz seçilmedi. GitHub'da lisans dosyası eklenene kadar yeniden kullanım izni otomatik olarak verilmiş sayılmaz.
+**Lisans:** Bu depoya henüz lisans dosyası eklendiği doğrulanmadı. Lisans seçimi teslimden önce yapılmalı.
