@@ -236,6 +236,7 @@ if page == "Fiş":
                 st.session_state["receipt_photo_id"] = current_photo_id
                 st.session_state.pop("receipt_review", None)
                 st.session_state.pop("receipt_unknown", None)
+                st.session_state.pop("receipt_nonfood", None)
             st.image(foto, caption="Okutulacak fiş (yalnızca bu oturumda)", width=270)
             if st.button("📸 Fişi Gemini ile oku", type="primary"):
                 try:
@@ -244,6 +245,7 @@ if page == "Fiş":
                         satirlar, bilinmeyen = listeye_cevir(sonuc)
                     st.session_state["receipt_review"] = satirlar
                     st.session_state["receipt_unknown"] = bilinmeyen
+                    st.session_state["receipt_nonfood"] = sonuc.excluded_nonfood
                     if not satirlar:
                         st.warning("Tanınan gıda bulunamadı. Fotoğrafı veya ürün adlarını kontrol et.")
                 except ValueError as exc:
@@ -251,6 +253,11 @@ if page == "Fiş":
                 except Exception as exc:
                     st.error(f"Fiş okunamadı ({type(exc).__name__}). API veya ağ bağlantısını kontrol et.")
 
+            if st.session_state.get("receipt_nonfood"):
+                st.info(
+                    "Fişte okunan gıda dışı ürünler (radara aktarılmayacak): "
+                    + ", ".join(st.session_state["receipt_nonfood"])
+                )
             if st.session_state.get("receipt_unknown"):
                 st.warning(
                     "Katalogda bulunamadığı için otomatik aktarılmayacak ürünler: "
