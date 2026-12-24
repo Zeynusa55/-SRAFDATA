@@ -1,55 +1,59 @@
-# Model Kartı - Gıda İsrafı Radarı
+# Model Kartı — Gıda İsrafı Radarı (24.12.2026)
 
-**Sürüm:** Deneysel öğrenci prototipi, 23.12.2026  
-**Model:** Google Gemini, ayarlanabilir `GEMINI_MODEL` (uygulamada örnek `gemini-3.5-flash-lite`; erişim ve model sürümü sağlayıcıya bağlıdır)  
-**Diğer bileşen:** Pydantic tabanlı kurallı ürün işleme; hazır tarif listesi; Streamlit arayüzü.  
-**Model geliştiricisi:** Google; bu projenin geliştiricileri modeli yeniden eğitmemiştir.
+## 1. Sistem bileşenleri ve amaç
 
-## 1. Kullanım amacı
+- **Gemini (Google):** Görsel fişten ürün/gıda dışı çıkarımı; tarif üretimi. Model, `GEMINI_MODEL` ile yapılandırılır.
+- **OpenRouter (çoklu model yönlendiricisi):** İkinci sağlayıcıda tarif üretimi; `OPENROUTER_MODEL` ile yapılandırılır. Başarılı gözlenen örnek: `particle-ai/particle-1:free`.
+- **Yerel ürün motoru:** `engine.py`, Pydantic `Product`, tarih sınıflandırması, katalog ve onaylı ürünler.
+- **Kaynak getirme:** `rag_retrieval.py`, yerel Türkçe derlem `data/gida_kaynaklari.json`; anahtar sözcükle seçim.
 
-Kullanıcının elle girdiği Türkçe ürün listesinden güvenlik/tarih filtresini geçen malzemeler kullanılarak **1-3 basit Türkçe tarif fikri** üretmek. Eğitim ve demonstrasyon amaçlıdır. Gıda güvenliği denetimi, bozulma tespiti, sağlık/diyetetik tavsiyesi veya otomatik tüketim onayı için tasarlanmamıştır.
+Model yeniden eğitilmedi; sağlayıcı API'leri kullanıldı. Sistem, **gıda güvenliği uzmanı** veya **sıcaklık/bozulma algılayıcısı** değildir.
 
 ## 2. Girdi ve çıktı
 
-**Girdi:** Tarihi geçmiş STT vb. kural filtresi uygulanmış, tanınan malzeme adları JSON listesi.  
-**Çıktı:** `{"recipes":[{"name":"...","ingredients":["..."],"steps":["...","..."]}]}` biçimindeki JSON.  
-**Doğrulama:** Pydantic ile tarif/alan sayısı ve biçimi; çıktıdaki ana malzemelerin girdi listesinin alt kümesi olması beklenir. "Su, tuz, karabiber, zeytinyağı, sıvı yağ" gibi temel mutfak yardımcıları istisnadır. Model, tarifleri gıda güvenliği yönünden bilimsel olarak doğrulamaz.
+| Aşama | Girdi | Çıktı |
+|---|---|---|
+| Ürün motoru | Türkçe ad, adet, STT/TETT | Tipli ürün, uyarı, gün hesabı |
+| OCR | Kullanıcının seçtiği JPG/PNG fiş | JSON gıda ürünleri, adet, `excluded_nonfood` |
+| Tarif modeli | Tarih kontrolünden geçmiş uygun malzemeler ve RAG bağlamı | JSON yapıda tarif adı, malzemeler ve adımlar |
+| RAG | Mevcut ürünler, ilgili kaynak anahtar sözcükleri | Kaynak ID, başlık, URL ve kısa bilgi |
 
-## 3. Mimaride rolü
+Pydantic/JSON doğrulama kullanılır. Temel mutfak yardımcı malzemeleri tarifte eklenebilir; her ürün için kullanıcı doğrulaması gerekir.
 
-`app.py` Streamlit akışını, `engine.py` ürün ayrıştırma/tarih mantığını, `gemini_tarif.py` Gemini çağrısı ve yanıt doğrulamasını yürütür. API anahtarı gizli ortam değişkeni veya Streamlit Secrets içinde tutulur. HTTP uç noktası Google'ın OpenAI uyumlu Gemini API'sidir. Ürün adı verisi sağlayıcıya gönderilir; ham fiş görselleri gönderilmiyor.
+## 3. Kanıtlanan kullanım ve performans
 
-## 4. Değerlendirme
+- **30/30** sabit sentetik ürün işleme değerlendirmesi, **8/8** zorlayıcı girdi; 23.12.2026.
+- Gemini ile iki Türkçe tarif örneği görüldü (**207 giriş / 240 çıkış token**).
+- OpenRouter ile iki tarif örneği görüldü (**408 giriş / 1030 çıkış token**).
+- Kaynak kartları, mobil/masaüstü fiş okuma ve son CI #27 yeşil görüntülendi.
+- **Henüz yok:** 30 insan etiketli OCR örneği, kontrol grubu, gerçek fiş hassasiyet/duyarlılık metriği, alerjen/termometre bazlı kalite puanı, kalibre edilmiş LLM hakem.
 
-- Deterministik Python motoruna yönelik `reports/eval_report_30.json`: **30/30** test, 8/8 adversarial metin; çalıştırma **2026-12-23 17:35 UTC**.
-- **Gemini üretken modelinin doğruluğu, tarif güvenliği, tat/uygunluk, önyargı ve kaynak atıfları bu raporda ölçülmedi.**
-- İnsanca etiketlenmiş tarif kümesi, ikili kör değerlendirme, LLM hakem kalibrasyonu **yok**.
-- Canlı arayüzde iki tarifin üretilmesi görüldü; bu bir kalite benchmark'ı değildir.
+Dolayısıyla **30/30 bir genel yapay zekâ doğruluk puanı değildir**.
 
-## 5. Sınırlamalar ve potansiyel zararlar
+## 4. Bilinen riskler ve sınırlar
 
-- Model özgün ama hatalı/hayalî malzeme önerileri veya uygunsuz pişirme adımları verebilir.
-- Tarih ve saklama koşullarını yanlış yorumlama tüketim riski yaratabilir.
-- Alerjen, bireysel sağlık gereksinimi ve çapraz bulaşma kontrolleri yoktur.
-- Kaynak bağlantıları kurallı eşleşmeyle eklenir; **Gemini yanıtının cümle cümle kaynaklı olduğunu göstermez**.
-- Gıdanın adı katalogda yoksa geçerli ürün bile reddedilebilir.
-- API kota, model sürümü ve fiyatlar değişebilir; uyarı ve alternatif çevrimdışı yöntem gereklidir.
-- Güvenlik filtreleri örnek prompt injection metinlerini karşılasa bile kapsamlı red-team değerlendirmesi değildir.
+1. Fişlerde yazan ürün adları kısaltmalı/flu olabilir; yanlış sınıflandırma yaşanabilir.
+2. Katalog dışı yiyecek kullanıcı onayına ihtiyaç duyar; gıda dışı ürünler model tarafından yanlış sınıflandırılabilir.
+3. Model uygunsuz tarif, yanlış pişirme veya alerjen riski içeren öneriler üretebilir.
+4. STT/TETT ve fiili saklama koşulları farklıdır; `date.today()` ile yapılan gün hesabı güvenlik kararı değildir.
+5. RAG küçük, **statik ve anahtar sözcük odaklı** derlemdir; çekilen kaynakların cümle-cümle doğruluğu garantilenmez.
+6. Model çıktıları sağlayıcıya, kotalara, sürüme ve istek anındaki servis durumuna bağlıdır.
+7. OCR görüntüsü Gemini'ye, tarif için malzeme/veri özeti seçilen sağlayıcıya gider; gizlilik/bölgesel aktarım riski bulunur.
 
-## 6. Güvenlik, insan denetimi ve şeffaflık
+## 5. Önlemler ve insan denetimi
 
-1. **Son karar insanda:** Kullanıcı tarih, ambalaj, saklama koşulları ve gıda güvenliği önerilerini ayrıca kontrol eder.
-2. **Şüpheli ürünü tüketmeme uyarısı:** STT geçmiş ürünler önerilerden çıkarılır, ancak tarih tek başına güvenlik ölçütü değildir.
-3. **Şema filtresi:** İzin verilmeyen ana malzemeler çıktıdan elenir, API JSON çıktısı doğrulanır.
-4. **Kullanıcı bildirimleri:** Tariflerin AI tarafından üretildiği, gıda güvenliği garantisi verilmediği belirtilir.
-5. **Veri/gizlilik:** Sisteme ad/telefon/adres gibi kişisel veriler girilmemelidir. Gemini kullanımında malzeme adları sağlayıcıya iletilebilir. Gerçek kişisel verilerle test yapılmadı.
+- Fişteki kişisel alanlar kullanıcı tarafından kapatılır; seçme/onay işleminden sonra ürünler listeye aktarılır.
+- Yapılandırılmış sonuçlar şema filtresinden geçirilir; belirsiz ürünler kullanıcıya açıkça gösterilir.
+- Şüpheli metin, yasak karakter ve tarih/adet doğrulama kontrolleri uygulanır.
+- **Nihai tüketim, saklama, dondurma ve alerjen kararı kullanıcıya aittir.**
+- Fişin uygulama dosyasına kalıcı yazılmaması, model sağlayıcısının ayrı veri politikalarının bulunmadığı anlamına gelmez.
 
-## 7. Ön risk değerlendirmesi / uyum
+## 6. Yönetişim ve mevzuat ön notu
 
-Sistem, tüketicinin gıda listesini düzenleyen bir tarif yardımcısıdır. **EU AI Act Ek III'teki tipik yüksek risk kullanım alanlarından biri olarak konumlandırılmamıştır; bu yalnızca ön değerlendirmedir**. Gıda güvenliği iddiaları nedeniyle ayrıca ürün/uygulama mevzuatı ve güncel AB düzenleme takvimi incelenmelidir. KVKK kapsamında gerçek kişisel veriler toplanmadan önce veri minimizasyonu, saklama, üçüncü tarafa aktarım ve aydınlatma konuları ele alınmalıdır.
+Bu, tüketiciye liste/tarif önerisi sunan eğitim prototipidir; mevcut tanımıyla EU AI Act Ek III'ün yüksek riskli karar sistemlerinden biri olarak tasarlanmamıştır. Uyum kararı değildir. AI Omnibus 27 Temmuz 2026'da yürürlüğe girmiştir; AB Komisyonu Ek III yüksek risk kuralları için 2 Aralık 2027 tarihini açıklamaktadır: https://digital-strategy.ec.europa.eu/en/news/ai-omnibus-enters-force.
 
-Resmî kaynaklar: [EU AI Act](https://digital-strategy.ec.europa.eu/en/policies/regulatory-framework-ai), [AI Act madde 6](https://ai-act-service-desk.ec.europa.eu/en/ai-act/article-6), [KVKK](https://www.kvkk.gov.tr/), [FoodSafety.gov](https://www.foodsafety.gov/).
+KVKK için veri minimizasyonu, kullanıcı bilgilendirmesi, sağlayıcıya aktarım ve madde 9 koşulları ayrıca incelenmelidir: https://www.kvkk.gov.tr/Icerik/2053/Yurtdisina-Aktarim.
 
-## 8. Gelecek doğrulama planı
+## 7. Gelecek test planı
 
-Aynı gıda listeleriyle birden fazla deneme; insan etiketli 30+ üretken tarif; alerjen/gıda güvenliği için uzman kontrolü; model hakemi kalibrasyonu; ikinci sağlayıcıyla karşılaştırma; token, gecikme, hata ve maliyet izleri; model sürüm değişiminde tekrar test.
+Gerçek/anonim fiş etiketleme; gıda/gıda dışı için precision–recall; iki sağlayıcıda aynı malzemelerde insan puanlaması; güvenlik/alerjen senaryoları; gecikme, token ve veri aktarım izleri; yeni model sürümlerinde tekrar test.
